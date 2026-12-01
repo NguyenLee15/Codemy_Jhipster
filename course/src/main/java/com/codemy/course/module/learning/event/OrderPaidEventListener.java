@@ -1,0 +1,84 @@
+package com.codemy.course.module.learning.event;
+
+import com.codemy.course.module.learning.domain.Enrollment;
+import com.codemy.course.module.learning.domain.enumeration.EnrollmentSource;
+import com.codemy.course.module.learning.domain.enumeration.EnrollmentStatus;
+import com.codemy.course.module.learning.repository.EnrollmentRepository;
+import com.codemy.course.module.shared.event.OrderPaidEvent;
+import io.micrometer.core.instrument.MeterRegistry;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.event.EventListener;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Ghi danh idempotent cho người mua vào tất cả khóa học đã thanh toán sau khi {@link OrderPaidEvent} commit.
+ */
+@Slf4j
+@Component
+public class OrderPaidEventListener {
+
+    private final EnrollmentRepository enrollmentRepository;
+    private MeterRegistry meterRegistry;
+
+    public OrderPaidEventListener(EnrollmentRepository enrollmentRepository) {
+        this.enrollmentRepository = enrollmentRepository;
+    }
+
+    @Autowired(required = false)
+    void setMeterRegistry(ObjectProvider<MeterRegistry> provider) {
+        this.meterRegistry = provider != null ? provider.getIfAvailable() : null;
+    }
+
+    @EventListener
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onOrderPaid(OrderPaidEvent event) {
+        if (event == null || event.getCourseIds() == null || event.getUserId() == null) {
+            return;
+        }
+        event.getCourseIds().stream()
+            .filter(Objects::nonNull)
+            .distinct()
+            .forEach(courseId -> enrollCourse(event, courseId));
+        log.debug("Processed OrderPaidEvent for orderCode={}", event.getOrderCode());
+    }
+
+    private void enrollCourse(OrderPaidEvent event, Long courseId) {
+        Optional<Enrollment> existingOpt = enrollmentRepository.findOneByUserIdAndCourseId(event.getUserId(), courseId);
+        if (existingOpt.isPresent()) {
+            Enrollment existing = existingOpt.get();
+            if (existing.getStatus() == EnrollmentStatus.CANCELLED) {
+                existing.setStatus(EnrollmentStatus.ACTIVE);
+                existing.setRevokedAt(null);
+                existing.setOrderId(event.getOrderId());
+                existing.setSource(EnrollmentSource.PURCHASE);
+                existing.setEnrolledAt(Instant.now());
+                enrollmentRepository.save(existing);
+            }
+            return;
+        }
+        Enrollment enrollment = new Enrollment();
+        enrollment.setUserId(event.getUserId());
+        enrollment.setCourseId(courseId);
+        enrollment.setOrderId(event.getOrderId());
+        enrollment.setSource(EnrollmentSource.PURCHASE);
+        enrollment.setStatus(EnrollmentStatus.ACTIVE);
+        enrollment.setEnrolledAt(Instant.now());
+        try {
+            enrollmentRepository.saveAndFlush(enrollment);
+            if (meterRegistry != null) {
+                meterRegistry.counter("codemy_enrollment_total", "source", "purchase").increment();
+            }
+        } catch (DataIntegrityViolationException ex) {
+            log.debug("Concurrent enrollment already created for userId={} courseId={}", event.getUserId(), courseId);
+        }
+    }
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+
+    <changeSet id="20261130000001-seed-learner-authority" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM jhi_user WHERE id = 4</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM jhi_authority WHERE name = 'ROLE_LEARNER'</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM jhi_user_authority WHERE user_id = 4 AND authority_name = 'ROLE_LEARNER'</sqlCheck>
+        </preConditions>
+        <insert tableName="jhi_user_authority">
+            <column name="user_id" valueNumeric="4"/>
+            <column name="authority_name" value="ROLE_LEARNER"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

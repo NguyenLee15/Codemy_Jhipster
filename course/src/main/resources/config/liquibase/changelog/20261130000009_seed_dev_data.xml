@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+
+    <changeSet id="20261130000009-seed-categories" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM categories</sqlCheck>
+        </preConditions>
+        <insert tableName="categories">
+            <column name="id" valueNumeric="1"/>
+            <column name="name" value="Lập trình Backend"/>
+            <column name="slug" value="lap-trinh-backend"/>
+            <column name="description" value="Các khóa học chuyên sâu về kiến trúc hệ thống, cơ sở dữ liệu và xử lý phía máy chủ"/>
+            <column name="is_active" valueBoolean="true"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="categories">
+            <column name="id" valueNumeric="2"/>
+            <column name="name" value="Lập trình Frontend"/>
+            <column name="slug" value="lap-trinh-frontend"/>
+            <column name="description" value="Xây dựng giao diện web hiện đại, mượt mà và tối ưu trải nghiệm người dùng"/>
+            <column name="is_active" valueBoolean="true"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="categories">
+            <column name="id" valueNumeric="3"/>
+            <column name="name" value="Java &amp; Spring Framework"/>
+            <column name="slug" value="java-spring-framework"/>
+            <column name="description" value="Từ Java Core, OOP đến Microservices với Spring Boot"/>
+            <column name="is_active" valueBoolean="true"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="categories">
+            <column name="id" valueNumeric="4"/>
+            <column name="name" value="Cơ sở dữ liệu &amp; Tối ưu SQL"/>
+            <column name="slug" value="co-so-du-lieu-sql"/>
+            <column name="description" value="Thiết kế cơ sở dữ liệu quan hệ, MySQL, PostgreSQL, đánh Index và chống nghẽn tải"/>
+            <column name="is_active" valueBoolean="true"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="categories">
+            <column name="id" valueNumeric="5"/>
+            <column name="name" value="React &amp; Next.js"/>
+            <column name="slug" value="react-nextjs"/>
+            <column name="description" value="Xây dựng Web SPA và SSR hiệu năng cao cùng hệ sinh thái React"/>
+            <column name="is_active" valueBoolean="true"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261130000009-seed-courses" author="codemy" context="faker">
+        <validCheckSum>8:a1ef0146d26d24fe054be155eee1afa8</validCheckSum>
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM courses WHERE id IN (1, 2)</sqlCheck>
+        </preConditions>
+        <!-- instructor_id = 3 (UAA 'admin'), category_id = 3 -->
+        <insert tableName="courses">
+            <column name="id" valueNumeric="1"/>
+            <column name="instructor_id" valueNumeric="3"/>
+            <column name="category_id" valueNumeric="3"/>
+            <column name="title" value="Java Spring Boot Masterclass: Từ Cơ Bản Đến Production"/>
+            <column name="slug" value="java-spring-boot-masterclass"/>
+            <column name="subtitle" value="Làm chủ Java Core, OOP, Spring Boot, MySQL Index và kiến trúc REST API chuẩn RFC 7807"/>
+            <column name="description" value="Khóa học cung cấp kiến thức toàn diện từ Java Core, tư duy OOP đến xây dựng ứng dụng thực tế với Spring Boot và tối ưu hóa MySQL."/>
+            <column name="price" valueNumeric="799000.00"/>
+            <column name="level" value="ALL_LEVELS"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="thumbnail_url" value="https://images.unsplash.com/photo-1517694712202-14dd9538aa97"/>
+            <column name="total_duration_seconds" valueNumeric="7200"/>
+            <column name="average_rating" valueNumeric="5.00"/>
+            <column name="total_reviews" valueNumeric="1"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="courses">
+            <column name="id" valueNumeric="2"/>
+            <column name="instructor_id" valueNumeric="3"/>
+            <column name="category_id" valueNumeric="4"/>
+            <column name="title" value="MySQL Optimization &amp; High Performance Database"/>
+            <column name="slug" value="mysql-optimization-high-performance"/>
+            <column name="subtitle" value="Chuyên sâu về B-tree, Composite Index, Explain Analyze và Transaction Isolation"/>
+            <column name="description" value="Nắm vững kỹ thuật tối ưu hóa truy vấn SQL, cấu trúc lưu trữ InnoDB, Indexing và xử lý transaction đồng thời trong môi trường chịu tải cao."/>
+            <column name="price" valueNumeric="599000.00"/>
+            <column name="level" value="INTERMEDIATE"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="thumbnail_url" value="https://images.unsplash.com/photo-1544383835-bda2bc66a55d"/>
+            <column name="total_duration_seconds" valueNumeric="3600"/>
+            <column name="average_rating" valueNumeric="0.00"/>
+            <column name="total_reviews" valueNumeric="0"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261130000009-seed-course-react" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM courses WHERE id = 3</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM categories WHERE id = 5</sqlCheck>
+        </preConditions>
+        <insert tableName="courses">
+            <column name="id" valueNumeric="3"/>
+            <column name="instructor_id" valueNumeric="3"/>
+            <column name="category_id" valueNumeric="5"/>
+            <column name="title" value="React 19 &amp; Next.js 14 Thực Chiến: Xây Dựng Ứng Dụng Web Fullstack Hiện Đại"/>
+            <column name="slug" value="react-nextjs-thuc-chien"/>
+            <column name="subtitle" value="Làm chủ React Server Components, Server Actions, Tailwind CSS và tối ưu SEO"/>
+            <column name="description" value="Khóa học cung cấp lộ trình từ tư duy xây dựng UI Component chuẩn doanh nghiệp, Hooks nâng cao đến kiến trúc Server-driven UI với Next.js App Router."/>
+            <column name="price" valueNumeric="2000.00"/>
+            <column name="level" value="INTERMEDIATE"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="thumbnail_url" value="https://images.unsplash.com/photo-1633356122544-f134324a6cee"/>
+            <column name="total_duration_seconds" valueNumeric="7200"/>
+            <column name="average_rating" valueNumeric="0.00"/>
+            <column name="total_reviews" valueNumeric="0"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261130000009-seed-promotions" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM course_promotions</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM courses WHERE id = 1</sqlCheck>
+        </preConditions>
+        <insert tableName="course_promotions">
+            <column name="id" valueNumeric="1"/>
+            <column name="course_id" valueNumeric="1"/>
+            <column name="discount_percent" valueNumeric="20.00"/>
+            <column name="start_at" valueDate="2026-01-01T00:00:00"/>
+            <column name="end_at" valueDate="2027-12-31T23:59:59"/>
+            <column name="status" value="ACTIVE"/>
+            <column name="creator_id" valueNumeric="3"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261130000009-seed-sections" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM sections</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM courses WHERE id = 1</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM courses WHERE id = 3</sqlCheck>
+        </preConditions>
+        <insert tableName="sections">
+            <column name="id" valueNumeric="1"/>
+            <column name="course_id" valueNumeric="1"/>
+            <column name="title" value="Chương 1: Nền tảng Java Core &amp; Tư duy Lập trình Hướng đối tượng (OOP)"/>
+            <column name="order_index" valueNumeric="1"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="sections">
+            <column name="id" valueNumeric="2"/>
+            <column name="course_id" valueNumeric="1"/>
+            <column name="title" value="Chương 2: Thiết kế Cơ sở dữ liệu &amp; Tối ưu MySQL"/>
+            <column name="order_index" valueNumeric="2"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="sections">
+            <column name="id" valueNumeric="3"/>
+            <column name="course_id" valueNumeric="1"/>
+            <column name="title" value="Chương 3: Xây dựng REST API chuẩn với Spring Boot"/>
+            <column name="order_index" valueNumeric="3"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="sections">
+            <column name="id" valueNumeric="4"/>
+            <column name="course_id" valueNumeric="3"/>
+            <column name="title" value="Chương 1: Nền tảng React 19 &amp; Tư duy Server Components"/>
+            <column name="order_index" valueNumeric="1"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261130000009-seed-lessons" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM lessons</sqlCheck>
+            <sqlCheck expectedResult="4">SELECT COUNT(*) FROM sections WHERE id IN (1, 2, 3, 4)</sqlCheck>
+        </preConditions>
+        <insert tableName="lessons">
+            <column name="id" valueNumeric="1"/>
+            <column name="section_id" valueNumeric="1"/>
+            <column name="title" value="Bài 1: Tổng quan ngôn ngữ Java và 4 tính chất OOP"/>
+            <column name="description" value="Giới thiệu về JVM, tính Đóng gói, Kế thừa, Đa hình và Trừu tượng"/>
+            <column name="video_url" value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"/>
+            <column name="duration_seconds" valueNumeric="1200"/>
+            <column name="order_index" valueNumeric="1"/>
+            <column name="is_free_preview" valueBoolean="true"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="lessons">
+            <column name="id" valueNumeric="2"/>
+            <column name="section_id" valueNumeric="1"/>
+            <column name="title" value="Bài 2: Thực hành OOP - Xây dựng mô hình Quản lý Thực thể"/>
+            <column name="description" value="Phân tích Encapsulation và áp dụng thiết kế Class thực tế"/>
+            <column name="video_url" value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"/>
+            <column name="duration_seconds" valueNumeric="1800"/>
+            <column name="order_index" valueNumeric="2"/>
+            <column name="is_free_preview" valueBoolean="false"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="lessons">
+            <column name="id" valueNumeric="3"/>
+            <column name="section_id" valueNumeric="2"/>
+            <column name="title" value="Bài 3: Chiến lược đánh Index B-tree và Keyset Pagination"/>
+            <column name="description" value="Tối ưu tốc độ SELECT và loại bỏ hoàn toàn OFFSET chậm chạp"/>
+            <column name="video_url" value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"/>
+            <column name="duration_seconds" valueNumeric="2400"/>
+            <column name="order_index" valueNumeric="1"/>
+            <column name="is_free_preview" valueBoolean="false"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="lessons">
+            <column name="id" valueNumeric="4"/>
+            <column name="section_id" valueNumeric="3"/>
+            <column name="title" value="Bài 4: Xử lý ngoại lệ chuẩn RFC 7807 Problem Details (DRAFT)"/>
+            <column name="description" value="Nội dung đang được biên soạn nội bộ bởi giảng viên"/>
+            <column name="video_url" value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"/>
+            <column name="duration_seconds" valueNumeric="1800"/>
+            <column name="order_index" valueNumeric="1"/>
+            <column name="is_free_preview" valueBoolean="false"/>
+            <column name="status" value="DRAFT"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="lessons">
+            <column name="id" valueNumeric="5"/>
+            <column name="section_id" valueNumeric="4"/>
+            <column name="title" value="Bài 1: Tổng quan React 19, Server Components (RSC) và Client Boundary"/>
+            <column name="description" value="Tìm hiểu sự khác biệt giữa RSC và Client Components"/>
+            <column name="video_url" value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"/>
+            <column name="duration_seconds" valueNumeric="1800"/>
+            <column name="order_index" valueNumeric="1"/>
+            <column name="is_free_preview" valueBoolean="true"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261130000009-seed-lesson-resources" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM lesson_resources</sqlCheck>
+            <sqlCheck expectedResult="2">SELECT COUNT(*) FROM lessons WHERE id IN (1, 2)</sqlCheck>
+        </preConditions>
+        <insert tableName="lesson_resources">
+            <column name="id" valueNumeric="1"/>
+            <column name="lesson_id" valueNumeric="1"/>
+            <column name="title" value="Slide bài giảng OOP Java Core (PDF)"/>
+            <column name="resource_url" value="https://storage.codemy.com/slides/oop-java-core.pdf"/>
+            <column name="resource_type" value="DOCUMENT_PDF"/>
+            <column name="created_at" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="lesson_resources">
+            <column name="id" valueNumeric="2"/>
+            <column name="lesson_id" valueNumeric="2"/>
+            <column name="title" value="Source code bài tập thực hành (GitHub Repository)"/>
+            <column name="resource_url" value="https://github.com/codemy-samples/java-oop-practice"/>
+            <column name="resource_type" value="EXTERNAL_LINK"/>
+            <column name="created_at" valueComputed="${now}"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261130000009-seed-learning-orders" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM orders</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM courses WHERE id = 1</sqlCheck>
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM lessons WHERE id = 1</sqlCheck>
+        </preConditions>
+        <!-- user_id = 4 (UAA 'user') -->
+        <insert tableName="orders">
+            <column name="id" valueNumeric="1"/>
+            <column name="order_code" value="ORD-20261111-001"/>
+            <column name="user_id" valueNumeric="4"/>
+            <column name="total_amount" valueNumeric="799000.00"/>
+            <column name="discount_amount" valueNumeric="159800.00"/>
+            <column name="final_amount" valueNumeric="639200.00"/>
+            <column name="status" value="PAID"/>
+            <column name="expired_at" valueDate="2027-12-31T23:59:59"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="order_items">
+            <column name="id" valueNumeric="1"/>
+            <column name="order_id" valueNumeric="1"/>
+            <column name="course_id" valueNumeric="1"/>
+            <column name="course_title_snapshot" value="Java Spring Boot Masterclass: Từ Cơ Bản Đến Production"/>
+            <column name="original_price" valueNumeric="799000.00"/>
+            <column name="discount_percent" valueNumeric="20.00"/>
+            <column name="discount_amount" valueNumeric="159800.00"/>
+            <column name="final_price" valueNumeric="639200.00"/>
+            <column name="promotion_id" valueNumeric="1"/>
+            <column name="created_at" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="payments">
+            <column name="id" valueNumeric="1"/>
+            <column name="order_id" valueNumeric="1"/>
+            <column name="payment_method" value="VNPAY"/>
+            <column name="transaction_code" value="VNPAY-TRAN-987654321"/>
+            <column name="idempotency_key" value="IDEMP-ORD-001-VN-001"/>
+            <column name="amount" valueNumeric="639200.00"/>
+            <column name="status" value="SUCCESS"/>
+            <column name="payment_response" value='{"responseCode":"00","bankCode":"NCB"}'/>
+            <column name="paid_at" valueComputed="${now}"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="enrollments">
+            <column name="id" valueNumeric="1"/>
+            <column name="user_id" valueNumeric="4"/>
+            <column name="course_id" valueNumeric="1"/>
+            <column name="order_id" valueNumeric="1"/>
+            <column name="source" value="PURCHASE"/>
+            <column name="status" value="ACTIVE"/>
+            <column name="enrolled_at" valueComputed="${now}"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="lesson_progress">
+            <column name="id" valueNumeric="1"/>
+            <column name="user_id" valueNumeric="4"/>
+            <column name="course_id" valueNumeric="1"/>
+            <column name="lesson_id" valueNumeric="1"/>
+            <column name="is_completed" valueBoolean="true"/>
+            <column name="last_position_seconds" valueNumeric="1200"/>
+            <column name="completed_at" valueComputed="${now}"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="lesson_notes">
+            <column name="id" valueNumeric="1"/>
+            <column name="user_id" valueNumeric="4"/>
+            <column name="course_id" valueNumeric="1"/>
+            <column name="lesson_id" valueNumeric="1"/>
+            <column name="content" value="# Tóm tắt 4 tính chất OOP: Encapsulation, Inheritance, Polymorphism, Abstraction."/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="reviews">
+            <column name="id" valueNumeric="1"/>
+            <column name="user_id" valueNumeric="4"/>
+            <column name="course_id" valueNumeric="1"/>
+            <column name="rating" valueNumeric="5"/>
+            <column name="comment" value="Khóa học cực kỳ chất lượng, giải thích rất sâu về bản chất bộ nhớ và thiết kế hệ thống!"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

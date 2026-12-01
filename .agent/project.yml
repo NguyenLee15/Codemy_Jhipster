@@ -1,0 +1,31 @@
+spec_version: 0.1
+name: codemy_jhipster
+stack:
+  lang: java
+  build: maven
+  jhipster: 6.10.5
+  spring_boot: 2.2.7.RELEASE
+  services:
+    - gateway (port 8080)
+    - uaa (port 9999)
+    - course (port 8081)
+commands:
+  course_test: ./mvnw -q test
+  course_lint: ./mvnw -q checkstyle:check
+  uaa_test: ./mvnw -q test
+  gateway_compile: ./mvnw -q test-compile
+course_modules:
+  - course
+  - learning
+  - order
+  - review
+  - shared
+datastores:
+  mysql:
+    dev_port: 3307
+    databases: [uaa, course, gateway]
+  discovery:
+    jhipster_registry: http://localhost:8761
+observability:
+  correlation_header: X-Correlation-Id
+  mdc_key: correlationId

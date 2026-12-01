@@ -1,0 +1,265 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { 
+  PlayCircle, 
+  ArrowRight, 
+  Award, 
+  ChevronRight,
+  Compass,
+  GraduationCap
+} from "lucide-react";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+
+interface EnrolledCourse {
+  id: number;
+  courseId: number;
+  courseTitle: string;
+  courseSlug: string;
+  thumbnailUrl?: string;
+  progressPercent: number;
+  enrolledAt: string;
+}
+
+export default function MyCoursesPage() {
+  const { user, isLoading } = useAuth();
+  const router = useRouter();
+  const [courses, setCourses] = useState<EnrolledCourse[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<"ALL" | "DOING" | "DONE">("ALL");
+
+  useEffect(() => {
+    if (!isLoading && !user) {
+      router.push("/login?redirect=/my-courses");
+      return;
+    }
+
+    async function fetchMyCourses() {
+      try {
+        const [enrollRes, coursesRes] = await Promise.all([
+          api.get("/services/course/api/enrollments/my?page=0&size=50"),
+          api.get("/services/course/api/courses?page=0&size=100").catch(() => ({ data: [] })),
+        ]);
+        const list = Array.isArray(enrollRes.data) ? enrollRes.data : (enrollRes.data?.content || []);
+        const courseList = Array.isArray(coursesRes.data) ? coursesRes.data : (coursesRes.data?.content || []);
+        const courseMap = new Map<number, any>();
+        for (const c of courseList) {
+          if (c?.id != null) courseMap.set(Number(c.id), c);
+        }
+        const enriched: EnrolledCourse[] = list.map((e: any) => {
+          const course = courseMap.get(Number(e.courseId));
+          return {
+            ...e,
+            courseTitle: e.courseTitle || course?.title || `Khóa học #${e.courseId}`,
+            courseSlug: e.courseSlug || course?.slug || String(e.courseId),
+            thumbnailUrl: e.thumbnailUrl || course?.thumbnailUrl,
+            progressPercent: Number.isFinite(Number(e.progressPercent)) ? Number(e.progressPercent) : 0,
+          };
+        });
+        setCourses(enriched);
+      } catch (err) {
+        console.error("Lỗi lấy danh sách khóa học của tôi:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (user) {
+      fetchMyCourses();
+    }
+  }, [user, isLoading, router]);
+
+  if (isLoading || loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-24 text-center space-y-4">
+        <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-xs font-semibold text-slate-500">Đang tải danh sách khóa học của bạn...</p>
+      </div>
+    );
+  }
+
+  const completedCount = courses.filter((c) => c.progressPercent >= 100).length;
+  const filteredCourses = courses.filter((c) => {
+    if (tab === "DOING") return c.progressPercent < 100;
+    if (tab === "DONE") return c.progressPercent >= 100;
+    return true;
+  });
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      
+      {/* Header & Breadcrumb */}
+      <div className="space-y-2 border-b border-slate-200/80 pb-6">
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+          <Link href="/" className="hover:text-slate-900 transition-colors">Trang chủ</Link>
+          <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+          <span className="text-indigo-600 font-bold">Khóa học của tôi</span>
+        </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight">
+              Khóa học đã đăng ký
+            </h1>
+            <p className="text-xs text-slate-500 mt-1">
+              {courses.length} khóa học đã mua · {completedCount} đã hoàn thành
+            </p>
+          </div>
+          <Link
+            href="/courses"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-indigo-600 bg-indigo-50/80 hover:bg-indigo-600 hover:text-white rounded-xl transition-all active:scale-[0.97] self-start sm:self-auto"
+          >
+            <Compass className="w-4 h-4" />
+            <span>Khám phá thêm khóa học</span>
+          </Link>
+        </div>
+
+        {/* Filter Tabs */}
+        {courses.length > 0 && (
+          <div className="flex items-center gap-2 pt-4">
+            {[
+              { id: "ALL", label: "Tất cả", count: courses.length },
+              { id: "DOING", label: "Đang học", count: courses.length - completedCount },
+              { id: "DONE", label: "Đã hoàn thành", count: completedCount },
+            ].map((t) => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id as any)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
+                    active
+                      ? "bg-indigo-50 text-indigo-700 border-indigo-600 shadow-2xs font-bold"
+                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <span>{t.label}</span>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                    active ? "bg-indigo-200/70 text-indigo-800" : "bg-slate-100 text-slate-500"
+                  }`}>
+                    {t.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {filteredCourses.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredCourses.map((item) => {
+            const isCompleted = item.progressPercent >= 100;
+            const isZero = item.progressPercent === 0;
+            const ctaText = isCompleted 
+              ? "Xem lại khóa học" 
+              : isZero 
+                ? "Bắt đầu học" 
+                : "Tiếp tục học";
+
+            return (
+              <div
+                key={item.id}
+                className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-xl hover:shadow-slate-900/5 hover:border-indigo-300/80 transition-all duration-300 flex flex-col justify-between"
+              >
+                <div>
+                  {/* Thumbnail Aspect 16:9 */}
+                  <Link 
+                    href={`/learning/${item.courseSlug}`}
+                    className="relative aspect-video bg-slate-100 overflow-hidden block group"
+                  >
+                    <img
+                      src={item.thumbnailUrl || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800"}
+                      alt={item.courseTitle}
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-slate-950/20 group-hover:bg-slate-950/40 transition-colors flex items-center justify-center">
+                      <div className="w-12 h-12 rounded-full bg-white/90 text-indigo-600 flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+                        <PlayCircle className="w-6 h-6 fill-indigo-600 text-white" />
+                      </div>
+                    </div>
+                    {isCompleted && (
+                      <div className="absolute top-3 right-3 bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-md">
+                        <Award className="w-3.5 h-3.5" />
+                        <span>Đã hoàn thành</span>
+                      </div>
+                    )}
+                  </Link>
+
+                  <div className="p-5 space-y-4">
+                    <Link href={`/learning/${item.courseSlug}`}>
+                      <h3 className="font-bold text-slate-900 text-base leading-snug line-clamp-2 hover:text-indigo-600 transition-colors">
+                        {item.courseTitle}
+                      </h3>
+                    </Link>
+
+                    {/* Progress Bar */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-400 font-medium">Tiến độ bài học</span>
+                        <span className="font-bold text-slate-900 tabular-nums">
+                          {Math.round(item.progressPercent)}%
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full transition-all duration-500 rounded-full ${
+                            isCompleted ? "bg-emerald-500" : "bg-indigo-600"
+                          }`}
+                          style={{ width: `${Math.min(100, Math.max(0, item.progressPercent))}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Footer Action */}
+                <div className="p-5 pt-0">
+                  <Link
+                    href={`/learning/${item.courseSlug}`}
+                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 active:scale-[0.97] ${
+                      isCompleted 
+                        ? "bg-slate-100 text-slate-700 hover:bg-slate-200" 
+                        : "bg-indigo-50/80 hover:bg-indigo-600 hover:text-white text-indigo-700"
+                    }`}
+                  >
+                    <span>{ctaText}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="text-center py-24 bg-white rounded-3xl border border-slate-200/80 p-8 space-y-4 max-w-md shadow-xs">
+          <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+            <GraduationCap className="w-7 h-7" />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-slate-900">
+              {tab === "ALL" 
+                ? "Bạn chưa đăng ký khóa học nào" 
+                : tab === "DOING" 
+                  ? "Không có khóa học nào đang học dở" 
+                  : "Chưa có khóa học nào hoàn thành"}
+            </h3>
+            <p className="text-xs text-slate-500 max-w-xs mx-auto">
+              Hãy khám phá kho khóa học thực chiến của Codemy để bắt đầu tích lũy kiến thức ngay hôm nay.
+            </p>
+          </div>
+          <Link
+            href="/courses"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-md hover:bg-indigo-700 transition-all active:scale-[0.97]"
+          >
+            <span>Khám phá khóa học ngay</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      )}
+
+    </div>
+  );
+}

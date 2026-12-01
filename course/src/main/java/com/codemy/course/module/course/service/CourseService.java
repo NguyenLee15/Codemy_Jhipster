@@ -1,0 +1,28 @@
+package com.codemy.course.module.course.service;
+
+import com.codemy.course.module.course.service.dto.CourseDTO;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import java.util.Optional;
+
+/**
+ * Service quản lý thông tin khóa học.
+ */
+public interface CourseService {
+
+    /**
+     * Lưu mới hoặc cập nhật thông tin khóa học.
+     */
+    CourseDTO save(CourseDTO dto);
+
+    /**
+     * Lấy danh sách các khóa học đã xuất bản có phân trang.
+     */
+    Page<CourseDTO> findPublished(Pageable pageable);
+
+    /**
+     * Tìm thông tin chi tiết một khóa học theo ID.
+     */
+    Optional<CourseDTO> findOne(Long id);
+}

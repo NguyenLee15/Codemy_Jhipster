@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+
+    <!-- Seed curriculum & sample video lessons for Course #1 (Spring Boot Microservices) if empty -->
+    <changeSet id="20261130000011-seed-course1-curriculum" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="1">SELECT COUNT(*) FROM courses WHERE id = 1</sqlCheck>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM sections WHERE course_id = 1</sqlCheck>
+        </preConditions>
+
+        <insert tableName="sections">
+            <column name="course_id" valueNumeric="1"/>
+            <column name="title" value="Chương 1: Kiến trúc Microservices &amp; Spring Boot Fundamentals"/>
+            <column name="order_index" valueNumeric="1"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="sections">
+            <column name="course_id" valueNumeric="1"/>
+            <column name="title" value="Chương 2: Bảo mật JWT, Outbox Pattern &amp; Production"/>
+            <column name="order_index" valueNumeric="2"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+
+        <insert tableName="lessons">
+            <column name="section_id" valueComputed="(SELECT id FROM sections WHERE course_id = 1 AND order_index = 1 LIMIT 1)"/>
+            <column name="title" value="Bài 1: Tổng quan kiến trúc Microservices và Clean Architecture"/>
+            <column name="description" value="Giới thiệu cấu trúc Modular Monolith / Microservices, Service Registry, API Gateway và nguyên tắc tách bounded context."/>
+            <column name="video_url" value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"/>
+            <column name="duration_seconds" valueNumeric="900"/>
+            <column name="order_index" valueNumeric="1"/>
+            <column name="is_free_preview" valueBoolean="true"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="lessons">
+            <column name="section_id" valueComputed="(SELECT id FROM sections WHERE course_id = 1 AND order_index = 1 LIMIT 1)"/>
+            <column name="title" value="Bài 2: Thiết kế REST API chuẩn RFC 7807 &amp; Validation"/>
+            <column name="description" value="Xây dựng Resource, UseCase, DTO và xử lý ngoại lệ tập trung chuẩn Problem Details."/>
+            <column name="video_url" value="https://vjs.zencdn.net/v/oceans.mp4"/>
+            <column name="duration_seconds" valueNumeric="1200"/>
+            <column name="order_index" valueNumeric="2"/>
+            <column name="is_free_preview" valueBoolean="false"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="lessons">
+            <column name="section_id" valueComputed="(SELECT id FROM sections WHERE course_id = 1 AND order_index = 2 LIMIT 1)"/>
+            <column name="title" value="Bài 3: Xác thực phân tán OAuth2 JWT với Spring Security"/>
+            <column name="description" value="Cấu hình UAA JWT signing, xác thực stateless giữa Gateway và Course Service."/>
+            <column name="video_url" value="https://media.w3.org/2010/05/sintel/trailer.mp4"/>
+            <column name="duration_seconds" valueNumeric="1500"/>
+            <column name="order_index" valueNumeric="1"/>
+            <column name="is_free_preview" valueBoolean="false"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+        <insert tableName="lessons">
+            <column name="section_id" valueComputed="(SELECT id FROM sections WHERE course_id = 1 AND order_index = 2 LIMIT 1)"/>
+            <column name="title" value="Bài 4: Tích hợp thanh toán PayOS VietQR &amp; Idempotent Outbox"/>
+            <column name="description" value="Thiết kế thanh toán an toàn ACID, khóa bi quan PESSIMISTIC_WRITE và đối soát đơn hàng."/>
+            <column name="video_url" value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4"/>
+            <column name="duration_seconds" valueNumeric="1800"/>
+            <column name="order_index" valueNumeric="2"/>
+            <column name="is_free_preview" valueBoolean="false"/>
+            <column name="status" value="PUBLISHED"/>
+            <column name="version" valueNumeric="0"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+        </insert>
+
+        <update tableName="courses">
+            <column name="total_duration_seconds" valueNumeric="5400"/>
+            <where>id = 1</where>
+        </update>
+    </changeSet>
+</databaseChangeLog>

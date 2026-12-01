@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+
+    <!-- Align with D:\DATN\codemy V2, V4, V14 demo accounts (password: 123456) -->
+    <changeSet id="20261130000002-seed-admin-codemy" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM jhi_user WHERE id = 5 OR email = 'admin@codemy.com' OR login = 'admin-codemy'</sqlCheck>
+            <sqlCheck expectedResult="2">SELECT COUNT(*) FROM jhi_authority WHERE name IN ('ROLE_ADMIN', 'ROLE_USER')</sqlCheck>
+        </preConditions>
+        <insert tableName="jhi_user">
+            <column name="id" valueNumeric="5"/>
+            <column name="login" value="admin-codemy"/>
+            <column name="password_hash" value="$2a$10$I/vwk6grpB1sfFrEIl.Byup8r0POeGxQfWjux7KZPJWqjrMXowbLC"/>
+            <column name="first_name" value="Nguyen Van"/>
+            <column name="last_name" value="Giang"/>
+            <column name="email" value="admin@codemy.com"/>
+            <column name="image_url" value="https://images.unsplash.com/photo-1534528741775-53994a69daeb"/>
+            <column name="activated" valueBoolean="true"/>
+            <column name="lang_key" value="vi"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+            <column name="last_modified_by" value="system"/>
+        </insert>
+        <insert tableName="jhi_user_authority">
+            <column name="user_id" valueNumeric="5"/>
+            <column name="authority_name" value="ROLE_ADMIN"/>
+        </insert>
+        <insert tableName="jhi_user_authority">
+            <column name="user_id" valueNumeric="5"/>
+            <column name="authority_name" value="ROLE_USER"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261130000002-seed-student-demo" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM jhi_user WHERE id = 6 OR email = 'student.demo@codemy.com' OR login = 'student-demo'</sqlCheck>
+            <sqlCheck expectedResult="2">SELECT COUNT(*) FROM jhi_authority WHERE name IN ('ROLE_LEARNER', 'ROLE_USER')</sqlCheck>
+        </preConditions>
+        <insert tableName="jhi_user">
+            <column name="id" valueNumeric="6"/>
+            <column name="login" value="student-demo"/>
+            <column name="password_hash" value="$2a$10$I/vwk6grpB1sfFrEIl.Byup8r0POeGxQfWjux7KZPJWqjrMXowbLC"/>
+            <column name="first_name" value="Tran Thi"/>
+            <column name="last_name" value="Hoc Vien"/>
+            <column name="email" value="student.demo@codemy.com"/>
+            <column name="image_url" value="https://images.unsplash.com/photo-1494790108377-be9c29b29330"/>
+            <column name="activated" valueBoolean="true"/>
+            <column name="lang_key" value="vi"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+            <column name="last_modified_by" value="system"/>
+        </insert>
+        <insert tableName="jhi_user_authority">
+            <column name="user_id" valueNumeric="6"/>
+            <column name="authority_name" value="ROLE_LEARNER"/>
+        </insert>
+        <insert tableName="jhi_user_authority">
+            <column name="user_id" valueNumeric="6"/>
+            <column name="authority_name" value="ROLE_USER"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261130000002-seed-user-codemy" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM jhi_user WHERE id = 7 OR email = 'user@codemy.com' OR login = 'user-codemy'</sqlCheck>
+            <sqlCheck expectedResult="2">SELECT COUNT(*) FROM jhi_authority WHERE name IN ('ROLE_LEARNER', 'ROLE_USER')</sqlCheck>
+        </preConditions>
+        <insert tableName="jhi_user">
+            <column name="id" valueNumeric="7"/>
+            <column name="login" value="user-codemy"/>
+            <column name="password_hash" value="$2a$10$I/vwk6grpB1sfFrEIl.Byup8r0POeGxQfWjux7KZPJWqjrMXowbLC"/>
+            <column name="first_name" value="Hoc Vien"/>
+            <column name="last_name" value="Demo"/>
+            <column name="email" value="user@codemy.com"/>
+            <column name="image_url" value="https://images.unsplash.com/photo-1494790108377-be9c29b29330"/>
+            <column name="activated" valueBoolean="true"/>
+            <column name="lang_key" value="vi"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+            <column name="last_modified_by" value="system"/>
+        </insert>
+        <insert tableName="jhi_user_authority">
+            <column name="user_id" valueNumeric="7"/>
+            <column name="authority_name" value="ROLE_LEARNER"/>
+        </insert>
+        <insert tableName="jhi_user_authority">
+            <column name="user_id" valueNumeric="7"/>
+            <column name="authority_name" value="ROLE_USER"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="20261130000002-seed-admin2-codemy" author="codemy" context="faker">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM jhi_user WHERE id = 8 OR email = 'admin2@codemy.com' OR login = 'admin2-codemy'</sqlCheck>
+            <sqlCheck expectedResult="2">SELECT COUNT(*) FROM jhi_authority WHERE name IN ('ROLE_ADMIN', 'ROLE_USER')</sqlCheck>
+        </preConditions>
+        <insert tableName="jhi_user">
+            <column name="id" valueNumeric="8"/>
+            <column name="login" value="admin2-codemy"/>
+            <column name="password_hash" value="$2a$10$I/vwk6grpB1sfFrEIl.Byup8r0POeGxQfWjux7KZPJWqjrMXowbLC"/>
+            <column name="first_name" value="Le Minh"/>
+            <column name="last_name" value="Quan"/>
+            <column name="email" value="admin2@codemy.com"/>
+            <column name="image_url" value="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d"/>
+            <column name="activated" valueBoolean="true"/>
+            <column name="lang_key" value="vi"/>
+            <column name="created_by" value="system"/>
+            <column name="created_date" valueComputed="${now}"/>
+            <column name="last_modified_by" value="system"/>
+        </insert>
+        <insert tableName="jhi_user_authority">
+            <column name="user_id" valueNumeric="8"/>
+            <column name="authority_name" value="ROLE_ADMIN"/>
+        </insert>
+        <insert tableName="jhi_user_authority">
+            <column name="user_id" valueNumeric="8"/>
+            <column name="authority_name" value="ROLE_USER"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>
