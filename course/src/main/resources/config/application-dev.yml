@@ -16,6 +16,7 @@
 logging:
   level:
     ROOT: INFO
+    com.codemy: INFO
     io.github.jhipster: INFO
     com.netflix.discovery: WARN
     com.netflix.discovery.InstanceInfoReplicator: ERROR

@@ -44,6 +44,15 @@ api.interceptors.response.use(
  * Không suy đoán hoặc viết lại câu chữ nghiệp vụ ở Frontend,
  * ưu tiên 100% nội dung chính xác từ server (trường detail).
  */
+const ERROR_KEY_MESSAGES: Record<string, string> = {
+  "error.userexists": "Tên đăng nhập hoặc email đã tồn tại.",
+  "error.emailexists": "Email này đã được sử dụng.",
+  "error.idexists": "Dữ liệu đã tồn tại.",
+  "error.idnull": "Thiếu mã định danh.",
+  "error.validation": "Dữ liệu không hợp lệ. Vui lòng kiểm tra lại.",
+  "error.concurrencyFailure": "Dữ liệu vừa được cập nhật bởi người khác. Vui lòng thử lại.",
+};
+
 export function getErrorMessage(err: any, defaultFallback = "Đã có lỗi xảy ra. Vui lòng thử lại."): string {
   if (!err) return defaultFallback;
 
@@ -70,7 +79,7 @@ export function getErrorMessage(err: any, defaultFallback = "Đã có lỗi xả
 
   // 3. Message từ Spring Boot ResponseStatusException hoặc custom exception
   if (data?.message && typeof data.message === "string" && !data.message.startsWith("error.http.")) {
-    return data.message;
+    return ERROR_KEY_MESSAGES[data.message] || data.message;
   }
 
   // 4. Chuẩn hóa mã trạng thái HTTP sang tiếng Việt thân thiện (thay vì lộ chữ Unauthorized, Forbidden...)

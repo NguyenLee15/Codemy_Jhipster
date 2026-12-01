@@ -73,7 +73,7 @@ public class OAuth2AuthenticationService {
             return ResponseEntity.ok(accessToken);
         } catch (HttpClientErrorException ex) {
             log.error("failed to get OAuth2 tokens from UAA", ex);
-            throw new BadCredentialsException("Invalid credentials");
+            throw new BadCredentialsException("Email hoặc mật khẩu không đúng");
         }
     }
 

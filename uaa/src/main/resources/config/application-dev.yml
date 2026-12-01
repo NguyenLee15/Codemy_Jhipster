@@ -16,6 +16,7 @@
 logging:
   level:
     ROOT: INFO
+    com.codemy: INFO
     io.github.jhipster: INFO
     com.netflix.discovery: WARN
     com.netflix.discovery.InstanceInfoReplicator: ERROR
@@ -73,10 +74,16 @@ spring:
     # Remove 'faker' if you do not want the sample data to be loaded automatically
     contexts: dev, faker
   mail:
-    host: localhost
-    port: 25
-    username:
-    password:
+    host: ${MAIL_HOST:smtp-relay.brevo.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:ad3069001@smtp-brevo.com}
+    password: ${MAIL_PASSWORD:xsmtpsib-7264d2030d952dac1502dce508a458385072c3f1e2b1f7979379d570d0d1457d-UuUAXckHlzX7hrbS}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
   messages:
     cache-duration: PT1S # 1 second, see the ISO 8601 standard
   thymeleaf:
@@ -118,7 +125,8 @@ jhipster:
       client-id: internal
       client-secret: internal
   mail: # specific JHipster mail property, for standard properties see MailProperties
-    base-url: http://127.0.0.1:9000
+    from: ${MAIL_FROM:nguyen2004hd@gmail.com}
+    base-url: ${CLIENT_APP_URL:http://localhost:3000}
   metrics:
     logs: # Reports metrics in the logs
       enabled: false
