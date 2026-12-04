@@ -28,6 +28,8 @@ public class CourseServiceImpl implements CourseService {
     private final CourseRepository courseRepository;
     private final CategoryRepository categoryRepository;
     private final CourseMapper courseMapper;
+    private final com.codemy.course.module.learning.port.EnrollmentQueryPort enrollmentQueryPort;
+    private final com.codemy.course.module.course.repository.CoursePromotionRepository coursePromotionRepository;
     private final CourseAccessPolicy courseAccessPolicy;
     private final UserDirectoryPort userDirectoryPort;
 
@@ -79,7 +81,7 @@ public class CourseServiceImpl implements CourseService {
     @Override
     @Transactional(readOnly = true)
     public Page<CourseDTO> findPublished(Pageable pageable) {
-        return courseRepository.findAllByStatus(CourseStatus.PUBLISHED, pageable).map(courseMapper::toDto);
+        return courseRepository.findAllByStatus(CourseStatus.PUBLISHED, pageable).map(this::enrichDto);
     }
 
     /**
@@ -93,7 +95,29 @@ public class CourseServiceImpl implements CourseService {
                 && !CourseAccessSupport.canManageCourse(course, courseAccessPolicy, userDirectoryPort)) {
                 throw new DomainAlertException("Bạn không có quyền xem khóa học chưa xuất bản", ENTITY_NAME, "forbidden");
             }
-            return courseMapper.toDto(course);
+            return enrichDto(course);
         });
+    }
+
+    private CourseDTO enrichDto(Course course) {
+        CourseDTO dto = courseMapper.toDto(course);
+        dto.setStudentCount(enrollmentQueryPort.countEnrolledStudents(course.getId()));
+        java.util.List<com.codemy.course.module.course.domain.CoursePromotion> promos =
+            coursePromotionRepository.findActivePromotions(
+                course.getId(),
+                com.codemy.course.module.course.domain.enumeration.PromotionStatus.ACTIVE,
+                java.time.Instant.now()
+            );
+        if (!promos.isEmpty() && course.getPrice() != null && course.getPrice().compareTo(java.math.BigDecimal.ZERO) > 0) {
+            java.math.BigDecimal percentBd = promos.get(0).getDiscountPercent();
+            Integer percent = percentBd != null ? percentBd.intValue() : null;
+            if (percent != null && percent > 0 && percent <= 100) {
+                java.math.BigDecimal factor = java.math.BigDecimal.valueOf(100 - percent)
+                    .divide(java.math.BigDecimal.valueOf(100), 4, java.math.RoundingMode.HALF_UP);
+                dto.setSalePrice(course.getPrice().multiply(factor).setScale(2, java.math.RoundingMode.HALF_UP));
+                dto.setDiscountPercent(percent);
+            }
+        }
+        return dto;
     }
 }

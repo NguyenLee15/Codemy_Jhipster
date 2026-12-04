@@ -63,6 +63,9 @@ public class UpdateLessonProgressUseCase {
         if (Boolean.TRUE.equals(request.getCompleted()) && !Boolean.TRUE.equals(progress.getCompleted())) {
             progress.setCompleted(true);
             progress.setCompletedAt(Instant.now());
+        } else if (Boolean.FALSE.equals(request.getCompleted()) && Boolean.TRUE.equals(progress.getCompleted())) {
+            progress.setCompleted(false);
+            progress.setCompletedAt(null);
         }
     }
 }

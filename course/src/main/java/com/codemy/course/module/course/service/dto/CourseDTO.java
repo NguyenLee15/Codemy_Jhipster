@@ -55,4 +55,10 @@ public class CourseDTO implements Serializable {
     private BigDecimal averageRating = BigDecimal.ZERO;
 
     private Integer totalReviews = 0;
+
+    private Long studentCount = 0L;
+
+    private BigDecimal salePrice;
+
+    private Integer discountPercent;
 }

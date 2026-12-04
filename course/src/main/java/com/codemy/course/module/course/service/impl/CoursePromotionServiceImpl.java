@@ -119,7 +119,11 @@ public class CoursePromotionServiceImpl implements CoursePromotionService {
         dto.setDiscountPercent(entity.getDiscountPercent());
         dto.setStartAt(entity.getStartAt());
         dto.setEndAt(entity.getEndAt());
-        dto.setStatus(entity.getStatus());
+        PromotionStatus effectiveStatus = entity.getStatus();
+        if (effectiveStatus == PromotionStatus.ACTIVE && entity.getEndAt() != null && entity.getEndAt().isBefore(Instant.now())) {
+            effectiveStatus = PromotionStatus.EXPIRED;
+        }
+        dto.setStatus(effectiveStatus);
         dto.setCreatedAt(entity.getCreatedDate());
         return dto;
     }

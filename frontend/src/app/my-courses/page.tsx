@@ -49,16 +49,29 @@ export default function MyCoursesPage() {
         for (const c of courseList) {
           if (c?.id != null) courseMap.set(Number(c.id), c);
         }
-        const enriched: EnrolledCourse[] = list.map((e: any) => {
-          const course = courseMap.get(Number(e.courseId));
-          return {
-            ...e,
-            courseTitle: e.courseTitle || course?.title || `Khóa học #${e.courseId}`,
-            courseSlug: e.courseSlug || course?.slug || String(e.courseId),
-            thumbnailUrl: e.thumbnailUrl || course?.thumbnailUrl,
-            progressPercent: Number.isFinite(Number(e.progressPercent)) ? Number(e.progressPercent) : 0,
-          };
-        });
+        const enriched: EnrolledCourse[] = await Promise.all(
+          list.map(async (e: any) => {
+            const course = courseMap.get(Number(e.courseId));
+            let progressPercent = Number.isFinite(Number(e.progressPercent)) ? Number(e.progressPercent) : 0;
+            if (e.progressPercent == null && e.courseId != null) {
+              try {
+                const learningRes = await api.get(`/services/course/api/learning/courses/${e.courseId}`);
+                const total = Number(learningRes.data?.totalLessons || 0);
+                const done = Number(learningRes.data?.completedLessons || 0);
+                progressPercent = total > 0 ? Math.round((done * 100) / total) : 0;
+              } catch {
+                progressPercent = 0;
+              }
+            }
+            return {
+              ...e,
+              courseTitle: e.courseTitle || course?.title || `Khóa học #${e.courseId}`,
+              courseSlug: e.courseSlug || course?.slug || String(e.courseId),
+              thumbnailUrl: e.thumbnailUrl || course?.thumbnailUrl,
+              progressPercent,
+            };
+          })
+        );
         setCourses(enriched);
       } catch (err) {
         console.error("Lỗi lấy danh sách khóa học của tôi:", err);

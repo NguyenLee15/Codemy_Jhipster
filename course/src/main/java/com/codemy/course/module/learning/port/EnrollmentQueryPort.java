@@ -8,4 +8,6 @@ public interface EnrollmentQueryPort {
     boolean hasActiveEnrollment(Long userId, Long courseId);
 
     boolean hasCourseAccess(Long userId, Long courseId);
+
+    long countEnrolledStudents(Long courseId);
 }

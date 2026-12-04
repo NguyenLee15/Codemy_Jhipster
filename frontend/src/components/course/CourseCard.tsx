@@ -18,6 +18,7 @@ export interface Course {
   averageRating?: number;
   totalReviews?: number;
   totalStudents?: number;
+  studentCount?: number;
   instructorName?: string;
   categoryId?: number;
   categoryName?: string;
@@ -150,7 +151,7 @@ export function CourseCard({ course }: CourseCardProps) {
           </div>
           <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-3.5">
             <Users className="w-3.5 h-3.5 text-slate-400" />
-            <span>{(course.totalStudents || 0).toLocaleString("vi-VN")} học viên</span>
+            <span>{(course.studentCount ?? course.totalStudents ?? 0).toLocaleString("vi-VN")} học viên</span>
           </div>
 
           {/* Pricing & CTA */}

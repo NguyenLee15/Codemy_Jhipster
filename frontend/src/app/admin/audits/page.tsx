@@ -29,7 +29,7 @@ interface AuditEventItem {
 
 type EventTypeFilter = "ALL" | "AUTHENTICATION_SUCCESS" | "AUTHENTICATION_FAILURE";
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 10;
 
 function formatDateInput(date: Date): string {
   const y = date.getFullYear();
@@ -125,10 +125,15 @@ export default function AdminAuditsPage() {
         setLoading(true);
       }
       try {
+        const nextDay = new Date(`${toDate}T00:00:00`);
+        nextDay.setDate(nextDay.getDate() + 1);
+        const toDateParam = Number.isNaN(nextDay.getTime())
+          ? toDate
+          : nextDay.toISOString().slice(0, 10);
         const res = await api.get(
           `/services/uaa/management/audits?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(
-            toDate
-          )}&page=0&size=100&sort=auditEventDate,desc`
+            toDateParam
+          )}&page=0&size=500&sort=id,desc`
         );
         const list: AuditEventItem[] = Array.isArray(res.data) ? res.data : res.data?.content || [];
         list.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
@@ -490,7 +495,8 @@ export default function AdminAuditsPage() {
         {/* Pagination */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 bg-white">
           <span className="text-xs text-slate-600 tabular-nums">
-            Hiển thị {startIdx}–{endIdx} / Tổng {filteredEvents.length} sự kiện
+            Hiển thị {startIdx}–{endIdx} / {filteredEvents.length} sự kiện gần nhất
+            {totalServerCount !== null && totalServerCount > events.length ? ` (trong tổng ${totalServerCount})` : ""}
           </span>
           <div className="flex items-center gap-2">
             <button

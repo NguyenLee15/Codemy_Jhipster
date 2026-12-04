@@ -64,7 +64,7 @@ spring:
         prepStmtCacheSqlLimit: 2048
         useServerPrepStmts: true
   jpa:
-    show-sql: true
+    show-sql: false
     properties:
       hibernate.cache.use_second_level_cache: false
   redis:

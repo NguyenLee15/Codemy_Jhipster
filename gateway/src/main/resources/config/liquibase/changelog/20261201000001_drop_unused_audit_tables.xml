@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+
+    <changeSet id="20261201000001-1" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="jhi_persistent_audit_evt_data"/>
+        </preConditions>
+        <dropTable tableName="jhi_persistent_audit_evt_data" cascadeConstraints="true"/>
+    </changeSet>
+
+    <changeSet id="20261201000001-2" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="jhi_persistent_audit_event"/>
+        </preConditions>
+        <dropTable tableName="jhi_persistent_audit_event" cascadeConstraints="true"/>
+    </changeSet>
+</databaseChangeLog>

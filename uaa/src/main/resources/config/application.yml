@@ -91,7 +91,7 @@ spring:
   data:
     web:
       pageable:
-        max-page-size: 100
+        max-page-size: 500
     jpa:
       repositories:
         bootstrap-mode: deferred

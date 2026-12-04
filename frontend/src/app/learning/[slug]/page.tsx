@@ -180,6 +180,23 @@ export default function LearningPlayerPage() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [hasReviewed, setHasReviewed] = useState(false);
+
+  useEffect(() => {
+    if (!data?.courseId || !user?.id) return;
+    api
+      .get(`/services/course/api/courses/${data.courseId}/reviews?page=0&size=50`)
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : res.data?.content || [];
+        const mine = list.find((r: any) => Number(r.userId) === Number(user.id));
+        if (mine) {
+          setRating(Number(mine.rating) || 5);
+          setComment(mine.comment || "");
+          setHasReviewed(true);
+        }
+      })
+      .catch(() => {});
+  }, [data?.courseId, user?.id]);
   const [togglingLessonId, setTogglingLessonId] = useState<number | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
@@ -247,7 +264,11 @@ export default function LearningPlayerPage() {
         const learningData: CourseLearningData = {
           courseId: rawData.courseId,
           courseTitle: rawData.courseTitle,
-          progressPercent: rawData.progressPercent || 0,
+          progressPercent:
+            rawData.progressPercent ??
+            (rawData.totalLessons > 0
+              ? Math.round(((rawData.completedLessons || 0) * 100) / rawData.totalLessons)
+              : 0),
           sections: normalizedSections
         };
 
@@ -382,7 +403,14 @@ export default function LearningPlayerPage() {
         }));
         return {
           ...prev,
-          progressPercent: updatedProgress !== undefined ? updatedProgress : prev.progressPercent,
+          progressPercent:
+            updatedProgress !== undefined
+              ? updatedProgress
+              : (() => {
+                  const all = newSections.flatMap((s: any) => s.lessons || []);
+                  const done = all.filter((l: any) => l.completed).length;
+                  return all.length > 0 ? Math.round((done * 100) / all.length) : 0;
+                })(),
           sections: newSections
         };
       });
@@ -440,8 +468,9 @@ export default function LearningPlayerPage() {
         comment: comment.trim()
       });
       setReviewSuccess("Cảm ơn bạn đã gửi đánh giá cho khóa học!");
+      setTimeout(() => setReviewSuccess(null), 5000);
       toast.success("Cảm ơn bạn đã gửi đánh giá khóa học!");
-      setComment("");
+      setHasReviewed(true);
     } catch (err: any) {
       setReviewError(getErrorMessage(err));
     } finally {
@@ -691,7 +720,7 @@ export default function LearningPlayerPage() {
                   disabled={submittingReview}
                   className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-700 text-white text-xs font-bold rounded-xl transition-all"
                 >
-                  {submittingReview ? "Đang gửi..." : "Gửi đánh giá"}
+                  {submittingReview ? "Đang gửi..." : hasReviewed ? "Cập nhật đánh giá" : "Gửi đánh giá"}
                 </button>
               </form>
             )}

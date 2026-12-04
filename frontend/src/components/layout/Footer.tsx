@@ -4,7 +4,7 @@ import { Code2, ShieldCheck } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="bg-slate-950 text-slate-400 border-t border-slate-800/80 pt-16 pb-12 transition-colors">
+    <footer className="bg-slate-950 text-slate-400 border-t border-slate-800/80 pt-10 pb-8 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
           
@@ -20,16 +20,19 @@ export function Footer() {
             </Link>
             
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              Nền tảng đào tạo lập trình thực chiến chuẩn doanh nghiệp. Thiết kế theo kiến trúc Clean Architecture, bảo mật đa lớp Spring Security và giao diện Next.js tối ưu hiệu năng.
+              Nền tảng đào tạo lập trình thực chiến chuẩn doanh nghiệp. Thiết kế theo kiến trúc JHipster Microservices &amp; Modular Monolith, bảo mật OAuth2 UAA (JWT RS256) và giao diện Next.js tối ưu hiệu năng.
             </p>
 
             {/* Tech Stack Pills */}
             <div className="pt-2 flex flex-wrap gap-1.5">
               <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
+                JHipster / OAuth2 UAA
+              </span>
+              <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
                 Java 11 / Spring Boot 2
               </span>
               <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
-                MySQL 8 / Flyway
+                MySQL 8 / Liquibase
               </span>
               <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
                 Next.js 14 App Router

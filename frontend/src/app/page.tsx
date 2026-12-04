@@ -69,9 +69,9 @@ export default function HomePage() {
   });
 
   return (
-    <div className="space-y-20 lg:space-y-28 pb-24">
+    <div className="space-y-10 lg:space-y-14 pb-12">
       {/* Hero Section: Senior UI Split 50/50 Layout */}
-      <section className="relative overflow-hidden pt-8 pb-16 lg:pt-16 lg:pb-24 border-b border-slate-200/70 bg-gradient-to-b from-slate-50/80 via-white to-slate-50/40">
+      <section className="relative overflow-hidden pt-6 pb-8 lg:pt-10 lg:pb-12 border-b border-slate-200/70 bg-gradient-to-b from-slate-50/80 via-white to-slate-50/40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             
@@ -285,7 +285,7 @@ export default function HomePage() {
       </section>
 
       {/* Feature Pillars: Bento Grid Anatomy */}
-      <section className="bg-slate-950 text-white py-16 sm:py-20 rounded-3xl max-w-7xl mx-auto px-6 sm:px-12 my-12 border border-slate-800/80">
+      <section className="bg-slate-950 text-white py-10 sm:py-12 rounded-3xl max-w-7xl mx-auto px-6 sm:px-10 my-6 border border-slate-800/80">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6 text-left">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 text-blue-400 text-xs font-semibold border border-blue-500/20">
@@ -321,8 +321,8 @@ export default function HomePage() {
                   <Terminal className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-white">Fullstack Architecture</h3>
-                  <p className="text-xs text-slate-400">Spring Boot 2 + Next.js 14</p>
+                  <h3 className="font-bold text-sm text-white">JHipster Microservices</h3>
+                  <p className="text-xs text-slate-400">Gateway + UAA + Course + Next.js</p>
                 </div>
               </div>
               <span className="text-xs text-emerald-400 font-bold bg-emerald-950 px-2.5 py-1 rounded-full border border-emerald-800">
@@ -332,12 +332,12 @@ export default function HomePage() {
 
             <div className="space-y-3 text-xs text-slate-400">
               <div className="flex justify-between items-center py-1.5 border-b border-slate-800/60">
-                <span>Backend Core</span>
-                <span className="text-slate-200 font-mono">Java 11, Spring Security JWT</span>
+                <span>Auth &amp; Gateway</span>
+                <span className="text-slate-200 font-mono">OAuth2 UAA, JWT RS256, Zuul</span>
               </div>
               <div className="flex justify-between items-center py-1.5 border-b border-slate-800/60">
                 <span>Database Engine</span>
-                <span className="text-slate-200 font-mono">MySQL 8.0, Flyway Migrations</span>
+                <span className="text-slate-200 font-mono">MySQL 8.0, Liquibase Migrations</span>
               </div>
               <div className="flex justify-between items-center py-1.5 border-b border-slate-800/60">
                 <span>Payment Gateway</span>
@@ -353,7 +353,7 @@ export default function HomePage() {
       </section>
 
       {/* Browse by Category Section (Matches Codemy.html mockup) */}
-      <section className="bg-slate-50 border-t border-b border-slate-200/80 py-14">
+      <section className="bg-slate-50 border-t border-b border-slate-200/80 py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>

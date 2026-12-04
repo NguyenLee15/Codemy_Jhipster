@@ -36,4 +36,16 @@ public class EnrollmentQueryPortAdapter implements EnrollmentQueryPort {
             Arrays.asList(EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED)
         );
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countEnrolledStudents(Long courseId) {
+        if (courseId == null) {
+            return 0L;
+        }
+        return enrollmentRepository.countByCourseIdAndStatusIn(
+            courseId,
+            Arrays.asList(EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED)
+        );
+    }
 }

@@ -83,7 +83,16 @@ function CoursesContent() {
         
         let filtered = list;
         if (selectedCategory) {
-          filtered = filtered.filter((c: any) => c.categorySlug === selectedCategory || String(c.categoryId) === selectedCategory);
+          const matchedCat = categories.find(
+            (cat) => cat.slug === selectedCategory || String(cat.id) === selectedCategory
+          );
+          filtered = filtered.filter(
+            (c: any) =>
+              c.categorySlug === selectedCategory ||
+              c.category?.slug === selectedCategory ||
+              String(c.categoryId) === selectedCategory ||
+              (matchedCat && (Number(c.categoryId) === Number(matchedCat.id) || Number(c.category?.id) === Number(matchedCat.id)))
+          );
         }
         if (keyword.trim()) {
           const q = keyword.trim().toLowerCase();
@@ -332,25 +341,24 @@ function CoursesContent() {
         {/* Right Main Area: Top Toolbar + Course Grid */}
         <main className="lg:col-span-9 space-y-6">
           
-          {/* Top Search & Sort Toolbar */}
+          {/* Top Filter Status & Sort Toolbar */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            {/* Search Input */}
-            <div className="relative flex-1">
-              <input
-                type="text"
-                placeholder="Tìm theo tiêu đề, công nghệ, kỹ năng..."
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200/80 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-900 placeholder:text-slate-400"
-              />
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              {keyword && (
-                <button
-                  onClick={() => setKeyword("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+            <div className="flex items-center gap-2 min-h-[32px]">
+              {keyword ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Từ khóa: &ldquo;{keyword}&rdquo;
+                  <button
+                    onClick={() => setKeyword("")}
+                    className="text-indigo-500 hover:text-indigo-800 p-0.5"
+                    aria-label="Xóa từ khóa"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              ) : (
+                <span className="text-xs text-slate-500 font-medium">
+                  Hiển thị danh sách khóa học
+                </span>
               )}
             </div>
 

@@ -335,10 +335,10 @@ export default function CourseDetailPage() {
   const isFree = course.price === 0;
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-24">
+    <div className="min-h-screen bg-slate-50/60 pb-12">
       
       {/* 1. Cinema Hero Header */}
-      <section className="bg-slate-950 text-white pt-8 pb-16 lg:pb-24 border-b border-slate-800 relative overflow-hidden">
+      <section className="bg-slate-950 text-white pt-6 pb-10 lg:pb-12 border-b border-slate-800 relative overflow-hidden">
         {/* Glow ambient background effects */}
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
@@ -360,7 +360,7 @@ export default function CourseDetailPage() {
             <span className="text-blue-400 font-semibold">{course.title}</span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
             
             {/* Left 8 cols: Course Headline & Meta */}
             <div className="lg:col-span-8 space-y-5">
@@ -422,7 +422,7 @@ export default function CourseDetailPage() {
 
       {/* 2. Main Content & Floating Sticky Sidebar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
           
           {/* LEFT COLUMN: 8 Columns of Detailed Content */}
           <div className="lg:col-span-8 space-y-8">

@@ -96,7 +96,18 @@ export default function AdminCurriculumPage() {
         api.get(`/services/course/api/courses/${courseId}/sections?page=0&size=100`),
       ]);
       setCourse(courseRes.data);
-      const rawSections: Section[] = Array.isArray(curRes.data) ? curRes.data : [];
+      const rawList = Array.isArray(curRes.data) ? curRes.data : (curRes.data?.content || []);
+      const rawSections: Section[] = await Promise.all(
+        rawList.map(async (sec: any) => {
+          try {
+            const lessonsRes = await api.get(`/services/course/api/sections/${sec.id}/lessons?page=0&size=100`);
+            const lessons = Array.isArray(lessonsRes.data) ? lessonsRes.data : (lessonsRes.data?.content || []);
+            return { ...sec, lessons };
+          } catch {
+            return { ...sec, lessons: sec.lessons || [] };
+          }
+        })
+      );
       setSections(rawSections);
       return rawSections;
     } catch (err: any) {
