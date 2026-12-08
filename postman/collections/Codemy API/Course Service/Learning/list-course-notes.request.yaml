@@ -1,0 +1,13 @@
+$kind: http-request
+name: List Course Notes
+method: GET
+url: '{{course_base_url}}/api/learning/courses/{{course_id}}/notes?page=0&size=20'
+order: 6000
+pathVariables:
+  - key: course_id
+    value: '1'
+queryParams:
+  - key: page
+    value: '0'
+  - key: size
+    value: '20'

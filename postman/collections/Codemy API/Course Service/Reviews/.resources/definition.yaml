@@ -1,0 +1,4 @@
+$kind: collection
+name: Reviews
+description: 'Course review and rating management'
+order: 9000

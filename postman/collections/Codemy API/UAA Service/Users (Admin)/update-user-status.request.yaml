@@ -1,0 +1,11 @@
+$kind: http-request
+name: Update User Status
+method: PUT
+url: '{{uaa_base_url}}/api/users/{{user_id}}/status?status=ACTIVE'
+order: 9000
+pathVariables:
+  - key: user_id
+    value: '1'
+queryParams:
+  - key: status
+    value: ACTIVE

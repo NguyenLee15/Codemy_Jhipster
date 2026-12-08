@@ -1,0 +1,4 @@
+$kind: collection
+name: UAA Service
+description: 'User & authority management (port 9999, accessed via gateway /services/uaa)'
+order: 2000

@@ -1,0 +1,22 @@
+name: Codemy Local
+values:
+  - key: gateway_url
+    value: 'http://localhost:8080'
+  - key: uaa_base_url
+    value: 'http://localhost:8080/services/uaa'
+  - key: course_base_url
+    value: 'http://localhost:8080/services/course'
+  - key: uaa_direct_url
+    value: 'http://localhost:9999'
+  - key: access_token
+    value: ''
+  - key: username
+    value: admin
+  - key: password
+    value: admin
+  - key: client_id
+    value: web_app
+  - key: client_secret
+    value: changeit
+  - key: refresh_token
+    value: ''

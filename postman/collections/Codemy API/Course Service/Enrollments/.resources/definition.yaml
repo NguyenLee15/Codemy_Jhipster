@@ -1,0 +1,4 @@
+$kind: collection
+name: Enrollments
+description: 'Course enrollment for authenticated learners'
+order: 5000

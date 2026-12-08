@@ -1,0 +1,4 @@
+$kind: collection
+name: Promotions
+description: 'Course discount and promotion management'
+order: 4000

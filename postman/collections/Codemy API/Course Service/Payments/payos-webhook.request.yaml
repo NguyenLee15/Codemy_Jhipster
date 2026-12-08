@@ -1,0 +1,20 @@
+$kind: http-request
+name: PayOS Webhook Handler
+method: POST
+url: '{{course_base_url}}/api/payments/payos-webhook'
+order: 3000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "code": "00",
+      "desc": "success",
+      "data": {
+        "orderCode": 12345,
+        "amount": 199000,
+        "status": "PAID"
+      }
+    }

@@ -1,0 +1,13 @@
+$kind: http-request
+name: List Lesson Resources
+method: GET
+url: '{{course_base_url}}/api/lessons/{{lesson_id}}/resources?page=0&size=20'
+order: 12000
+pathVariables:
+  - key: lesson_id
+    value: '1'
+queryParams:
+  - key: page
+    value: '0'
+  - key: size
+    value: '20'

@@ -1,0 +1,15 @@
+$kind: http-request
+name: Reorder Lessons
+method: PUT
+url: '{{course_base_url}}/api/sections/{{section_id}}/lessons/reorder'
+order: 10000
+headers:
+  - key: Content-Type
+    value: application/json
+pathVariables:
+  - key: section_id
+    value: '1'
+body:
+  type: json
+  content: |-
+    [3, 1, 2]

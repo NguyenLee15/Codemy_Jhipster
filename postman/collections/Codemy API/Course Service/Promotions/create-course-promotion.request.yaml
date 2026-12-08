@@ -1,0 +1,19 @@
+$kind: http-request
+name: Create Course Promotion
+method: POST
+url: '{{course_base_url}}/api/courses/{{course_id}}/promotions'
+order: 8000
+headers:
+  - key: Content-Type
+    value: application/json
+pathVariables:
+  - key: course_id
+    value: '1'
+body:
+  type: json
+  content: |-
+    {
+      "discountPercent": 15,
+      "startDate": "2026-12-01T00:00:00Z",
+      "endDate": "2026-12-15T23:59:59Z"
+    }

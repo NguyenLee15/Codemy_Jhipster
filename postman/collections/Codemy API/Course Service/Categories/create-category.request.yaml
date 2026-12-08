@@ -1,0 +1,15 @@
+$kind: http-request
+name: Create Category
+method: POST
+url: '{{course_base_url}}/api/categories'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Programming",
+      "description": "Software development courses"
+    }

@@ -1,0 +1,8 @@
+$kind: http-request
+name: Reconcile PayOS Payment
+method: POST
+url: '{{course_base_url}}/api/payments/payos/reconcile/{{order_code}}'
+order: 4000
+pathVariables:
+  - key: order_code
+    value: ORD-20261201-0001

@@ -1,0 +1,5 @@
+$kind: http-request
+name: Check Authentication
+method: GET
+url: '{{uaa_base_url}}/api/authenticate'
+order: 3000

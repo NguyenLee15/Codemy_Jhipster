@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get User by Login
+method: GET
+url: '{{uaa_base_url}}/api/users/{{login}}'
+order: 7000
+pathVariables:
+  - key: login
+    value: admin

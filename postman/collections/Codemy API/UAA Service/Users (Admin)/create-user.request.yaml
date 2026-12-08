@@ -1,0 +1,20 @@
+$kind: http-request
+name: Create User
+method: POST
+url: '{{uaa_base_url}}/api/users'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "login": "learner1",
+      "firstName": "Learner",
+      "lastName": "One",
+      "email": "learner1@example.com",
+      "activated": true,
+      "langKey": "en",
+      "authorities": ["ROLE_LEARNER"]
+    }

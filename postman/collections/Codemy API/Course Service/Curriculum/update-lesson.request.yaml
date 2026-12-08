@@ -1,0 +1,21 @@
+$kind: http-request
+name: Update Lesson
+method: PUT
+url: '{{course_base_url}}/api/lessons/{{lesson_id}}'
+order: 8000
+headers:
+  - key: Content-Type
+    value: application/json
+pathVariables:
+  - key: lesson_id
+    value: '1'
+body:
+  type: json
+  content: |-
+    {
+      "id": 1,
+      "title": "What is Spring Boot? (Updated)",
+      "description": "Updated overview",
+      "durationSeconds": 720,
+      "preview": true
+    }

@@ -1,0 +1,19 @@
+$kind: http-request
+name: 'Payment Callback (Webhook)'
+method: POST
+url: '{{course_base_url}}/api/payments/callback'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: X-Webhook-Signature
+    value: '{{webhook_signature}}'
+body:
+  type: json
+  content: |-
+    {
+      "orderCode": "ORD-20261201-0001",
+      "status": "PAID",
+      "amount": 199000,
+      "transactionId": "TXN123456"
+    }

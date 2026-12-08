@@ -1,0 +1,34 @@
+$kind: http-request
+name: 'Refresh OAuth2 Token'
+method: POST
+url: '{{uaa_direct_url}}/oauth/token'
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/x-www-form-urlencoded
+auth:
+  type: basic
+  credentials:
+    - key: username
+      value: '{{client_id}}'
+    - key: password
+      value: '{{client_secret}}'
+body:
+  type: urlencoded
+  content:
+    - key: grant_type
+      value: refresh_token
+    - key: refresh_token
+      value: '{{refresh_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      var json = pm.response.json();
+      if (json.access_token) {
+          pm.environment.set("access_token", json.access_token);
+          console.log("Access token refreshed.");
+      }
+      if (json.refresh_token) {
+          pm.environment.set("refresh_token", json.refresh_token);
+      }

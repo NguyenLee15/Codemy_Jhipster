@@ -1,0 +1,10 @@
+$kind: http-request
+name: Get Lesson Note
+method: GET
+url: '{{course_base_url}}/api/learning/courses/{{course_id}}/lessons/{{lesson_id}}/note'
+order: 5000
+pathVariables:
+  - key: course_id
+    value: '1'
+  - key: lesson_id
+    value: '1'

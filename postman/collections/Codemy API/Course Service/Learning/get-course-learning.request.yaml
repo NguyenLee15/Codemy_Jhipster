@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get Course Learning Data
+method: GET
+url: '{{course_base_url}}/api/learning/courses/{{course_id}}'
+order: 1000
+pathVariables:
+  - key: course_id
+    value: '1'

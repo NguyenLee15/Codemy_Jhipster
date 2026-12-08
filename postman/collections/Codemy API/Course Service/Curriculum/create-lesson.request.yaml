@@ -1,0 +1,20 @@
+$kind: http-request
+name: Create Lesson
+method: POST
+url: '{{course_base_url}}/api/sections/{{section_id}}/lessons'
+order: 6000
+headers:
+  - key: Content-Type
+    value: application/json
+pathVariables:
+  - key: section_id
+    value: '1'
+body:
+  type: json
+  content: |-
+    {
+      "title": "What is Spring Boot?",
+      "description": "Overview of Spring Boot",
+      "durationSeconds": 600,
+      "preview": false
+    }

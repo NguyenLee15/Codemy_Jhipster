@@ -1,0 +1,8 @@
+$kind: http-request
+name: Delete User by ID
+method: DELETE
+url: '{{uaa_base_url}}/api/users/{{user_id}}'
+order: 10000
+pathVariables:
+  - key: user_id
+    value: '1'

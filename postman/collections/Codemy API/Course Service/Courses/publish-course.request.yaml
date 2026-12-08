@@ -1,0 +1,8 @@
+$kind: http-request
+name: Publish Course
+method: POST
+url: '{{course_base_url}}/api/courses/{{course_id}}/publish'
+order: 4000
+pathVariables:
+  - key: course_id
+    value: '1'

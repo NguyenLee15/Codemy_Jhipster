@@ -1,0 +1,12 @@
+$kind: http-request
+name: List All Users
+method: GET
+url: '{{uaa_base_url}}/api/users?page=0&size=20&sort=id,asc'
+order: 3000
+queryParams:
+  - key: page
+    value: '0'
+  - key: size
+    value: '20'
+  - key: sort
+    value: 'id,asc'

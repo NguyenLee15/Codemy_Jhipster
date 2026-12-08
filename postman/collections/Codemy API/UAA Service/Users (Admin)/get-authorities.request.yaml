@@ -1,0 +1,5 @@
+$kind: http-request
+name: Get All Authorities
+method: GET
+url: '{{uaa_base_url}}/api/users/authorities'
+order: 4000

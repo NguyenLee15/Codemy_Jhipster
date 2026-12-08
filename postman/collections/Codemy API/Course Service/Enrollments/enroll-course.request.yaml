@@ -1,0 +1,8 @@
+$kind: http-request
+name: Enroll in Course
+method: POST
+url: '{{course_base_url}}/api/enrollments/courses/{{course_id}}'
+order: 1000
+pathVariables:
+  - key: course_id
+    value: '1'

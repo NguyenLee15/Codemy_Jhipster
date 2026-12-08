@@ -1,0 +1,4 @@
+$kind: collection
+name: Account
+description: 'Self-service account operations'
+order: 1000

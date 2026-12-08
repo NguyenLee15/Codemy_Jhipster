@@ -1,0 +1,19 @@
+$kind: http-request
+name: Upsert Lesson Note
+method: PUT
+url: '{{course_base_url}}/api/learning/courses/{{course_id}}/lessons/{{lesson_id}}/note'
+order: 4000
+headers:
+  - key: Content-Type
+    value: application/json
+pathVariables:
+  - key: course_id
+    value: '1'
+  - key: lesson_id
+    value: '1'
+body:
+  type: json
+  content: |-
+    {
+      "content": "This is my note for this lesson."
+    }

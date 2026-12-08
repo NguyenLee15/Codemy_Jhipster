@@ -1,0 +1,19 @@
+$kind: http-request
+name: Update Section
+method: PUT
+url: '{{course_base_url}}/api/sections/{{section_id}}'
+order: 3000
+headers:
+  - key: Content-Type
+    value: application/json
+pathVariables:
+  - key: section_id
+    value: '1'
+body:
+  type: json
+  content: |-
+    {
+      "id": 1,
+      "title": "Getting Started (Updated)",
+      "description": "Updated introduction section"
+    }

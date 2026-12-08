@@ -1,0 +1,4 @@
+$kind: collection
+name: Payments
+description: 'Payment processing and PayOS webhook integration'
+order: 8000

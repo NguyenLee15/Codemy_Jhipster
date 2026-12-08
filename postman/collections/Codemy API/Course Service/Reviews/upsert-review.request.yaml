@@ -1,0 +1,18 @@
+$kind: http-request
+name: Upsert Course Review
+method: PUT
+url: '{{course_base_url}}/api/courses/{{course_id}}/reviews'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+pathVariables:
+  - key: course_id
+    value: '1'
+body:
+  type: json
+  content: |-
+    {
+      "rating": 5,
+      "comment": "Excellent course! Very well explained."
+    }

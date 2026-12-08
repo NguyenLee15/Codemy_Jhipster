@@ -1,0 +1,21 @@
+$kind: http-request
+name: Update User
+method: PUT
+url: '{{uaa_base_url}}/api/users'
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "id": 1,
+      "login": "learner1",
+      "firstName": "Learner",
+      "lastName": "One Updated",
+      "email": "learner1@example.com",
+      "activated": true,
+      "langKey": "en",
+      "authorities": ["ROLE_LEARNER"]
+    }

@@ -1,0 +1,5 @@
+$kind: http-request
+name: Get Current Account
+method: GET
+url: '{{uaa_base_url}}/api/account'
+order: 4000

@@ -1,0 +1,4 @@
+$kind: collection
+name: Course Service
+description: 'E-learning business logic (port 8081, accessed via gateway /services/course)'
+order: 3000

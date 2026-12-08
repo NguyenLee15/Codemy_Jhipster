@@ -1,0 +1,13 @@
+$kind: http-request
+name: List Sections
+method: GET
+url: '{{course_base_url}}/api/courses/{{course_id}}/sections?page=0&size=20'
+order: 2000
+pathVariables:
+  - key: course_id
+    value: '1'
+queryParams:
+  - key: page
+    value: '0'
+  - key: size
+    value: '20'

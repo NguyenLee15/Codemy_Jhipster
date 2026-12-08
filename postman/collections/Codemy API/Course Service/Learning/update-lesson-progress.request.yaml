@@ -1,0 +1,20 @@
+$kind: http-request
+name: Update Lesson Progress
+method: PUT
+url: '{{course_base_url}}/api/learning/courses/{{course_id}}/lessons/{{lesson_id}}/progress'
+order: 3000
+headers:
+  - key: Content-Type
+    value: application/json
+pathVariables:
+  - key: course_id
+    value: '1'
+  - key: lesson_id
+    value: '1'
+body:
+  type: json
+  content: |-
+    {
+      "completed": true,
+      "watchedSeconds": 600
+    }

@@ -1,0 +1,12 @@
+$kind: http-request
+name: Get Users by IDs
+method: POST
+url: '{{uaa_base_url}}/api/users/by-ids'
+order: 6000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    [1, 2, 3]

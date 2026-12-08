@@ -1,0 +1,8 @@
+$kind: http-request
+name: Activate Account
+method: GET
+url: '{{uaa_base_url}}/api/activate?key={{activation_key}}'
+order: 2000
+queryParams:
+  - key: key
+    value: '{{activation_key}}'

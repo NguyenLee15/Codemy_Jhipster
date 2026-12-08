@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get User by ID
+method: GET
+url: '{{uaa_base_url}}/api/users/by-id/{{user_id}}'
+order: 5000
+pathVariables:
+  - key: user_id
+    value: '1'

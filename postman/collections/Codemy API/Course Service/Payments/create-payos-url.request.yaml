@@ -1,0 +1,14 @@
+$kind: http-request
+name: Create PayOS Payment URL
+method: POST
+url: '{{course_base_url}}/api/payments/payos/create-url'
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "orderCode": "ORD-20261201-0001"
+    }

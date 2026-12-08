@@ -1,0 +1,18 @@
+$kind: http-request
+name: Create Course
+method: POST
+url: '{{course_base_url}}/api/courses'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Introduction to Spring Boot",
+      "description": "Learn Spring Boot from scratch",
+      "categoryId": 1,
+      "price": 199000,
+      "thumbnailUrl": "https://example.com/thumbnail.jpg"
+    }

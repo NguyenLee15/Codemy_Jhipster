@@ -1,0 +1,8 @@
+$kind: http-request
+name: Get Order by Code
+method: GET
+url: '{{course_base_url}}/api/orders/{{order_code}}'
+order: 4000
+pathVariables:
+  - key: order_code
+    value: ORD-20261201-0001

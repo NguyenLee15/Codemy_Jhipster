@@ -1,0 +1,4 @@
+$kind: collection
+name: Authentication
+description: 'OAuth2 token acquisition via UAA'
+order: 1000

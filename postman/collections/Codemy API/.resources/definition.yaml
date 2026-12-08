@@ -1,0 +1,11 @@
+$kind: collection
+name: Codemy API
+description: 'API collection for the Codemy e-learning platform (JHipster microservices: Gateway :8080, UAA :9999, Course :8081)'
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{access_token}}'
+variables:
+  - key: access_token
+    value: ''

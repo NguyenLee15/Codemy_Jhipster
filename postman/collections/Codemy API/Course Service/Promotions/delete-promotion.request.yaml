@@ -1,0 +1,8 @@
+$kind: http-request
+name: Delete Promotion
+method: DELETE
+url: '{{course_base_url}}/api/promotions/{{promotion_id}}'
+order: 6000
+pathVariables:
+  - key: promotion_id
+    value: '1'

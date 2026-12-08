@@ -1,0 +1,8 @@
+$kind: http-request
+name: Delete Section
+method: DELETE
+url: '{{course_base_url}}/api/sections/{{section_id}}'
+order: 4000
+pathVariables:
+  - key: section_id
+    value: '1'

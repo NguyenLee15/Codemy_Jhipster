@@ -1,0 +1,8 @@
+$kind: http-request
+name: Pause Promotion
+method: PUT
+url: '{{course_base_url}}/api/promotions/{{promotion_id}}/pause'
+order: 4000
+pathVariables:
+  - key: promotion_id
+    value: '1'

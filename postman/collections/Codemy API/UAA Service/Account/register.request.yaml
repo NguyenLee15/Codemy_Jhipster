@@ -1,0 +1,17 @@
+$kind: http-request
+name: Register Account
+method: POST
+url: '{{uaa_base_url}}/api/register'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "login": "newuser",
+      "email": "newuser@example.com",
+      "password": "NewUser1!",
+      "langKey": "en"
+    }

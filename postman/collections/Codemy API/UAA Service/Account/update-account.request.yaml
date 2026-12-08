@@ -1,0 +1,18 @@
+$kind: http-request
+name: Update Account
+method: POST
+url: '{{uaa_base_url}}/api/account'
+order: 5000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "firstName": "John",
+      "lastName": "Doe",
+      "email": "john.doe@example.com",
+      "langKey": "en",
+      "imageUrl": ""
+    }

@@ -1,0 +1,8 @@
+$kind: http-request
+name: Activate Promotion
+method: PUT
+url: '{{course_base_url}}/api/promotions/{{promotion_id}}/activate'
+order: 3000
+pathVariables:
+  - key: promotion_id
+    value: '1'
