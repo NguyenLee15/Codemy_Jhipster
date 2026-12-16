@@ -633,7 +633,7 @@ export default function LearningPlayerPage() {
                     className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs transition-all disabled:opacity-60 disabled:cursor-not-allowed ${
                       activeLesson.completed
                         ? "bg-emerald-600/90 text-white hover:bg-emerald-700"
-                        : "bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-750 hover:text-white"
+                        : "bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 hover:text-white"
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -695,6 +695,7 @@ export default function LearningPlayerPage() {
                       <button
                         key={star}
                         type="button"
+                        aria-label={`Đánh giá ${star} sao`}
                         onClick={() => setRating(star)}
                         className="p-1 hover:scale-110 transition-transform"
                       >
@@ -754,7 +755,7 @@ export default function LearningPlayerPage() {
         </div>
 
         {/* Right: Curriculum Sidebar */}
-        <div className="bg-slate-850 border-l border-gray-800 overflow-y-auto max-h-[calc(100vh-7.5rem)] flex flex-col">
+        <div className="bg-slate-900/95 border-l border-gray-800 overflow-y-auto max-h-[calc(100vh-7.5rem)] flex flex-col">
           <div className="p-4 border-b border-gray-800 bg-slate-800 sticky top-0 z-10">
             <h3 className="font-bold text-sm text-gray-200">Nội dung khóa học</h3>
           </div>

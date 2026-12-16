@@ -1,6 +1,5 @@
 package com.codemy.course.module.order.scheduler;
 
-import com.codemy.course.module.order.domain.Order;
 import com.codemy.course.module.order.domain.enumeration.OrderStatus;
 import com.codemy.course.module.order.repository.OrderRepository;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -8,13 +7,11 @@ import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 
 /**
  * Hủy các đơn hàng PENDING đã hết hạn theo từng lô giới hạn, được bảo vệ bởi ShedLock.
@@ -22,8 +19,6 @@ import java.util.List;
 @Slf4j
 @Component
 public class OrderExpirationScheduler {
-
-    private static final int BATCH_SIZE = 100;
 
     private final OrderRepository orderRepository;
     private MeterRegistry meterRegistry;

@@ -380,6 +380,11 @@ public class UserService {
      * Tác vụ được lên lịch chạy hằng ngày vào 01:00 (sáng).
      */
     @Scheduled(cron = "0 0 1 * * ?")
+    @net.javacrumbs.shedlock.spring.annotation.SchedulerLock(
+        name = "removeNotActivatedUsers",
+        lockAtMostFor = "PT10M",
+        lockAtLeastFor = "PT30S"
+    )
     public void removeNotActivatedUsers() {
         userRepository
             .findAllByActivatedIsFalseAndActivationKeyIsNotNullAndCreatedDateBefore(Instant.now().minus(3, ChronoUnit.DAYS))

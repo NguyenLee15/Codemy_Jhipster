@@ -13,14 +13,15 @@ export default function AdminDashboardPage() {
   const [usersCount, setUsersCount] = useState(0);
   const [revenue, setRevenue] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     async function loadStats() {
       try {
         const [coursesRes, ordersRes, usersRes] = await Promise.all([
-          api.get("/services/course/api/courses?page=0&size=50").catch(() => ({ data: [], headers: {} })),
-          api.get("/services/course/api/orders?page=0&size=50&sort=id,desc").catch(() => ({ data: [], headers: {} })),
-          api.get("/services/uaa/api/users?page=0&size=50").catch(() => ({ data: [], headers: {} })),
+          api.get("/services/course/api/courses?page=0&size=50"),
+          api.get("/services/course/api/orders?page=0&size=100&sort=id,desc"),
+          api.get("/services/uaa/api/users?page=0&size=50"),
         ]);
 
         const parseTotal = (res: any, list: any[]) => {
@@ -50,6 +51,7 @@ export default function AdminDashboardPage() {
         setUsersCount(parseTotal(usersRes, uList));
       } catch (err) {
         console.error("Lỗi tải dashboard stats:", err);
+        setLoadError("Không thể tải đầy đủ dữ liệu thống kê. Vui lòng thử lại.");
       } finally {
         setLoading(false);
       }
@@ -75,6 +77,11 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-8">
+      {loadError && (
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+          {loadError}
+        </div>
+      )}
       <div>
         <h1 className="text-2xl font-black text-slate-900 tracking-tight">Bảng điều khiển Quản trị</h1>
         <p className="text-sm text-slate-600 mt-1">Tổng quan hoạt động kinh doanh và người dùng nền tảng Codemy.</p>

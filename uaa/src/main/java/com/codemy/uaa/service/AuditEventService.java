@@ -5,6 +5,7 @@ import com.codemy.uaa.config.audit.AuditEventConverter;
 import com.codemy.uaa.repository.PersistenceAuditEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.boot.actuate.audit.AuditEvent;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -38,6 +39,7 @@ public class AuditEventService {
      * Tác vụ được lên lịch chạy vào 12:00 (trưa).
      */
     @Scheduled(cron = "0 0 12 * * ?")
+    @SchedulerLock(name = "removeOldAuditEvents", lockAtMostFor = "PT10M", lockAtLeastFor = "PT30S")
     public void removeOldAuditEvents() {
         persistenceAuditEventRepository
             .findByAuditEventDateBefore(Instant.now().minus(jHipsterProperties.getAuditEvents().getRetentionPeriod(), ChronoUnit.DAYS))

@@ -139,67 +139,94 @@ export default function CourseDetailPage() {
   }, [course?.promotionEndAt]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
     async function loadData() {
       try {
         let c: any = null;
         if (/^\d+$/.test(slug)) {
-          const res = await api.get(`/services/course/api/courses/${slug}`);
+          const res = await api.get(`/services/course/api/courses/${slug}`, { signal: controller.signal });
           c = res.data;
         } else {
-          const res = await api.get(`/services/course/api/courses/slug/${encodeURIComponent(slug)}`);
+          const res = await api.get(`/services/course/api/courses/slug/${encodeURIComponent(slug)}`, { signal: controller.signal });
           c = res.data;
         }
         if (!c) {
           throw new Error("Course not found");
         }
-        setCourse(c);
+        if (!cancelled) {
+          setCourse(c);
+        }
 
         if (c.id) {
-          const [secResult, revResult, enrollResult] = await Promise.allSettled([
-            api.get(`/services/course/api/courses/${c.id}/sections?page=0&size=100`),
-            api.get(`/services/course/api/courses/${c.id}/reviews?page=0&size=50`),
-            user ? api.get("/services/course/api/enrollments/my?page=0&size=100") : Promise.resolve(null),
+          const [secResult, revResult] = await Promise.allSettled([
+            api.get(`/services/course/api/courses/${c.id}/sections?page=0&size=100`, { signal: controller.signal }),
+            api.get(`/services/course/api/courses/${c.id}/reviews?page=0&size=50`, { signal: controller.signal }),
           ]);
 
-          if (secResult.status === "fulfilled") {
+          if (!cancelled && secResult.status === "fulfilled") {
             const rawSections = Array.isArray(secResult.value.data)
               ? secResult.value.data
               : (secResult.value.data?.content || []);
             const secs = await Promise.all(
               rawSections.map(async (sec: any) => {
                 const lessonRes = await api
-                  .get(`/services/course/api/sections/${sec.id}/lessons?page=0&size=100`)
+                  .get(`/services/course/api/sections/${sec.id}/lessons?page=0&size=100`, { signal: controller.signal })
                   .catch(() => ({ data: [] }));
                 const lessons = Array.isArray(lessonRes.data) ? lessonRes.data : (lessonRes.data?.content || []);
                 return { ...sec, lessons };
               })
             );
-            setSections(secs);
-            if (secs.length > 0) {
-              setOpenSections({ [secs[0].id]: true });
+            if (!cancelled) {
+              setSections(secs);
+              if (secs.length > 0) {
+                setOpenSections({ [secs[0].id]: true });
+              }
             }
           }
 
-          if (revResult.status === "fulfilled") {
+          if (!cancelled && revResult.status === "fulfilled") {
             setReviews(Array.isArray(revResult.value.data) ? revResult.value.data : (revResult.value.data?.content || []));
-          }
-
-          if (enrollResult.status === "fulfilled" && enrollResult.value) {
-            const enrolledList = Array.isArray(enrollResult.value.data)
-              ? enrollResult.value.data
-              : (enrollResult.value.data?.content || []);
-            setIsEnrolled(enrolledList.some((e: any) => e.courseId === c.id));
           }
         }
       } catch (err: any) {
-        console.error("Lỗi tải chi tiết khóa học:", err);
-        toast.error(getErrorMessage(err, "Không tìm thấy khóa học này"));
+        if (!cancelled) {
+          console.error("Lỗi tải chi tiết khóa học:", err);
+          toast.error(getErrorMessage(err, "Không tìm thấy khóa học này"));
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     }
     loadData();
-  }, [slug, user]);
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [slug]);
+
+  useEffect(() => {
+    if (!course?.id || !user) {
+      setIsEnrolled(false);
+      return;
+    }
+    let cancelled = false;
+    api.get("/services/course/api/enrollments/my?page=0&size=100")
+      .then((res) => {
+        if (cancelled) return;
+        const enrolledList = Array.isArray(res.data) ? res.data : (res.data?.content || []);
+        setIsEnrolled(enrolledList.some((e: any) => e.courseId === course.id));
+      })
+      .catch(() => {
+        if (!cancelled) setIsEnrolled(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [course?.id, user]);
 
   const toggleSection = (id: number) => {
     setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));

@@ -30,7 +30,7 @@ management:
   metrics:
     export:
       prometheus:
-        enabled: false
+        enabled: true
 
 spring:
   devtools:
@@ -160,4 +160,6 @@ uaa:
 # https://www.jhipster.tech/common-application-properties/
 # ===================================================================
 
-# application:
+application:
+  cache:
+    provider: redis

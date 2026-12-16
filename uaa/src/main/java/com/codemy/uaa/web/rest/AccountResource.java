@@ -134,7 +134,7 @@ public class AccountResource {
      * @throws InvalidPasswordException {@code 400 (Bad Request)} nếu mật khẩu mới không hợp lệ.
      */
     @PostMapping(path = "/account/change-password")
-    public void changePassword(@RequestBody PasswordChangeDTO passwordChangeDto) {
+    public void changePassword(@Valid @RequestBody PasswordChangeDTO passwordChangeDto) {
         validatePassword(passwordChangeDto.getNewPassword());
         userService.changePassword(passwordChangeDto.getCurrentPassword(), passwordChangeDto.getNewPassword());
     }
@@ -164,7 +164,7 @@ public class AccountResource {
      * @throws RuntimeException {@code 500 (Internal Server Error)} nếu không thể đặt lại mật khẩu.
      */
     @PostMapping(path = "/account/reset-password/finish")
-    public void finishPasswordReset(@RequestBody KeyAndPasswordVM keyAndPassword) {
+    public void finishPasswordReset(@Valid @RequestBody KeyAndPasswordVM keyAndPassword) {
         validatePassword(keyAndPassword.getNewPassword());
         Optional<User> user =
             userService.completePasswordReset(keyAndPassword.getNewPassword(), keyAndPassword.getKey());

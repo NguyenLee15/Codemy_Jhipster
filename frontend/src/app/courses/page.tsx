@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, Suspense } from "react";
+import React, { useEffect, useMemo, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { 
   Layers, 
@@ -26,7 +26,7 @@ function CoursesContent() {
   const initialQuery = searchParams.get("q") || "";
   const initialCategory = searchParams.get("category") || "";
 
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [allCourses, setAllCourses] = useState<Course[]>([]);
   const [categories, setCategories] = useState<CategoryTree[]>([]);
   const [keyword, setKeyword] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory || null);
@@ -68,7 +68,7 @@ function CoursesContent() {
     fetchCategories();
   }, []);
 
-  // Fetch Courses
+  // Fetch Courses once on mount
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
@@ -76,54 +76,14 @@ function CoursesContent() {
     async function fetchCourses() {
       setLoading(true);
       try {
-        const url = "/services/course/api/courses?page=0&size=50";
-        const res = await api.get(url, { signal: controller.signal });
+        const res = await api.get("/services/course/api/courses?page=0&size=100", { signal: controller.signal });
         const list: Course[] = Array.isArray(res.data) ? res.data : (res.data?.content || []);
-        
-        let filtered = list;
-        if (selectedCategory) {
-          const matchedCat = categories.find(
-            (cat) => cat.slug === selectedCategory || String(cat.id) === selectedCategory
-          );
-          filtered = filtered.filter(
-            (c: any) =>
-              c.categorySlug === selectedCategory ||
-              c.category?.slug === selectedCategory ||
-              String(c.categoryId) === selectedCategory ||
-              (matchedCat && (Number(c.categoryId) === Number(matchedCat.id) || Number(c.category?.id) === Number(matchedCat.id)))
-          );
-        }
-        if (keyword.trim()) {
-          const q = keyword.trim().toLowerCase();
-          filtered = filtered.filter((c) => (c.title || "").toLowerCase().includes(q));
-        }
-
-        // Level Filter
-        if (selectedLevel !== "ALL") {
-          filtered = filtered.filter((c) => c.level === selectedLevel);
-        }
-
-        // Price Filter
-        if (priceFilter === "FREE") {
-          filtered = filtered.filter((c) => c.price === 0);
-        } else if (priceFilter === "PAID") {
-          filtered = filtered.filter((c) => c.price > 0);
-        }
-
-        // Sorting
-        filtered = [...filtered].sort((a, b) => {
-          if (sortBy === "PRICE_ASC") return a.price - b.price;
-          if (sortBy === "PRICE_DESC") return b.price - a.price;
-          if (sortBy === "RATING") return (b.averageRating || 0) - (a.averageRating || 0);
-          return b.id - a.id; // NEWEST
-        });
-
         if (!cancelled) {
-          setCourses(filtered);
+          setAllCourses(list);
         }
       } catch (err) {
         if (!cancelled) {
-          console.error("Lỗi tìm kiếm khóa học:", err);
+          console.error("Lỗi tải danh sách khóa học:", err);
         }
       } finally {
         if (!cancelled) {
@@ -137,7 +97,42 @@ function CoursesContent() {
       cancelled = true;
       controller.abort();
     };
-  }, [keyword, selectedLevel, selectedCategory, priceFilter, sortBy, categories]);
+  }, []);
+
+  const courses = useMemo(() => {
+    let filtered = allCourses;
+    if (selectedCategory) {
+      const allFlatCats = categories.flatMap((cat) => [cat, ...(cat.children || [])]);
+      const matchedCat = allFlatCats.find(
+        (cat) => cat.slug === selectedCategory || String(cat.id) === selectedCategory
+      );
+      filtered = filtered.filter(
+        (c: any) =>
+          c.categorySlug === selectedCategory ||
+          c.category?.slug === selectedCategory ||
+          String(c.categoryId) === selectedCategory ||
+          (matchedCat && (Number(c.categoryId) === Number(matchedCat.id) || Number(c.category?.id) === Number(matchedCat.id)))
+      );
+    }
+    if (keyword.trim()) {
+      const q = keyword.trim().toLowerCase();
+      filtered = filtered.filter((c) => (c.title || "").toLowerCase().includes(q));
+    }
+    if (selectedLevel !== "ALL") {
+      filtered = filtered.filter((c) => c.level === selectedLevel);
+    }
+    if (priceFilter === "FREE") {
+      filtered = filtered.filter((c) => c.price === 0);
+    } else if (priceFilter === "PAID") {
+      filtered = filtered.filter((c) => c.price > 0);
+    }
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "PRICE_ASC") return a.price - b.price;
+      if (sortBy === "PRICE_DESC") return b.price - a.price;
+      if (sortBy === "RATING") return (b.averageRating || 0) - (a.averageRating || 0);
+      return b.id - a.id;
+    });
+  }, [allCourses, categories, keyword, selectedLevel, selectedCategory, priceFilter, sortBy]);
 
   const resetFilters = () => {
     setKeyword("");
