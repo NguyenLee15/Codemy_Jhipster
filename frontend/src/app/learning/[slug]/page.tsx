@@ -204,9 +204,32 @@ export default function LearningPlayerPage() {
   const [activeLesson, setActiveLesson] = useState<LearningLesson | null>(null);
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
   const [mobileCurriculumOpen, setMobileCurriculumOpen] = useState(false);
+  const mobileCurriculumTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileCurriculumCloseRef = useRef<HTMLButtonElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [focusMode, setFocusMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"content" | "resources" | "notes" | "review">("content");
+
+  useEffect(() => {
+    if (focusMode) {
+      setMobileCurriculumOpen(false);
+      return;
+    }
+
+    if (mobileCurriculumOpen) {
+      mobileCurriculumCloseRef.current?.focus();
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          setMobileCurriculumOpen(false);
+        }
+      };
+
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    }
+
+    mobileCurriculumTriggerRef.current?.focus();
+  }, [focusMode, mobileCurriculumOpen]);
 
   // Lesson resources & notes state
   const [lessonResources, setLessonResources] = useState<LessonResourceItem[]>([]);
@@ -769,11 +792,12 @@ export default function LearningPlayerPage() {
         <div className="flex items-center gap-3">
           <button
             type="button"
+            ref={mobileCurriculumTriggerRef}
             onClick={() => setMobileCurriculumOpen(true)}
             aria-label="Mở mục lục khóa học"
             aria-controls="mobile-curriculum-dialog"
             aria-expanded={mobileCurriculumOpen}
-            className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors"
+            className={`${focusMode ? "hidden" : "lg:hidden"} inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900`}
           >
             <Menu className="w-3.5 h-3.5" />
             <span>Mục lục</span>
@@ -1183,26 +1207,29 @@ export default function LearningPlayerPage() {
         </div>
       </div>
 
-      {mobileCurriculumOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 lg:hidden"
-          onClick={() => setMobileCurriculumOpen(false)}
-        >
+      {!focusMode && mobileCurriculumOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="absolute inset-0 bg-black/60"
+            onClick={() => setMobileCurriculumOpen(false)}
+            aria-hidden="true"
+            tabIndex={-1}
+          />
           <section
             id="mobile-curriculum-dialog"
             role="dialog"
             aria-modal="true"
             aria-label="Mục lục khóa học"
             className="absolute inset-x-0 bottom-0 max-h-[85vh] rounded-t-2xl bg-slate-900 border-t border-gray-700 shadow-2xl flex flex-col overflow-hidden"
-            onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between p-4 border-b border-gray-800 bg-slate-800">
               <h3 className="font-bold text-sm text-gray-200">Nội dung khóa học</h3>
               <button
                 type="button"
+                ref={mobileCurriculumCloseRef}
                 onClick={() => setMobileCurriculumOpen(false)}
                 aria-label="Đóng mục lục"
-                className="p-2 -mr-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition-colors"
+                className="p-2 -mr-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
               >
                 <X className="w-4 h-4" />
               </button>
