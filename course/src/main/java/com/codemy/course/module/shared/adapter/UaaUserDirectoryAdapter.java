@@ -5,6 +5,7 @@ import com.codemy.course.module.shared.port.UserDirectoryPort;
 import com.codemy.course.module.shared.port.dto.UserBasicInfo;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 /**
  * Adapter chuyển đổi các lời gọi {@link UserDirectoryPort} thành HTTP request tới {@link UaaClient}.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class UaaUserDirectoryAdapter implements UserDirectoryPort {
@@ -66,11 +68,15 @@ public class UaaUserDirectoryAdapter implements UserDirectoryPort {
         List<UserBasicInfo> result = new ArrayList<>();
         for (int i = 0; i < uniqueIds.size(); i += BATCH_SIZE) {
             List<Long> batch = uniqueIds.subList(i, Math.min(i + BATCH_SIZE, uniqueIds.size()));
-            List<UaaClient.UaaUserDTO> dtos = uaaClient.getUsersByIds(batch);
-            if (dtos != null) {
-                for (UaaClient.UaaUserDTO dto : dtos) {
-                    result.add(toBasicInfo(dto));
+            try {
+                List<UaaClient.UaaUserDTO> dtos = uaaClient.getUsersByIds(batch);
+                if (dtos != null) {
+                    for (UaaClient.UaaUserDTO dto : dtos) {
+                        result.add(toBasicInfo(dto));
+                    }
                 }
+            } catch (FeignException ex) {
+                log.warn("Failed to fetch user batch from UAA, falling back to default names: {}", ex.getMessage());
             }
         }
         return result;

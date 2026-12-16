@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -36,4 +37,12 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     Page<Order> findAllByUserIdOrderByCreatedDateDesc(Long userId, Pageable pageable);
 
     List<Order> findAllByStatusAndExpiredAtBefore(OrderStatus status, Instant now, Pageable pageable);
+
+    @Modifying
+    @Query("UPDATE Order o SET o.status = :cancelled, o.version = o.version + 1 WHERE o.status = :pending AND o.expiredAt < :now")
+    int cancelExpiredOrders(
+        @Param("pending") OrderStatus pending,
+        @Param("cancelled") OrderStatus cancelled,
+        @Param("now") Instant now
+    );
 }

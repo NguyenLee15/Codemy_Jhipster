@@ -85,6 +85,14 @@ public class HandlePaymentWebhookUseCase {
                 incrementMetric("idempotent");
                 return toDto(concurrentPayment.get());
             }
+            Optional<Order> currentOrder = orderRepository.findOneWithItemsByOrderCode(request.getOrderCode());
+            if (currentOrder.isPresent() && currentOrder.get().getStatus() == OrderStatus.PAID) {
+                Optional<Payment> paidPayment = paymentRepository.findOneByOrderId(currentOrder.get().getId());
+                if (paidPayment.isPresent()) {
+                    incrementMetric("idempotent");
+                    return toDto(paidPayment.get());
+                }
+            }
             throw ex;
         }
     }
@@ -97,11 +105,12 @@ public class HandlePaymentWebhookUseCase {
             return toDto(existingPayment.get());
         }
 
-        Order order = orderRepository.findOneWithItemsByOrderCode(request.getOrderCode())
+        Order order = orderRepository.findOneByOrderCodeForUpdate(request.getOrderCode())
             .orElseThrow(() -> {
                 incrementMetric("rejected");
                 return new DomainAlertException("Không tìm thấy đơn hàng", ENTITY_NAME, "ordernotfound");
             });
+        order = orderRepository.findOneWithItemsById(order.getId()).orElse(order);
 
         if (order.getStatus() == OrderStatus.PAID) {
             incrementMetric("idempotent");
@@ -113,6 +122,12 @@ public class HandlePaymentWebhookUseCase {
             incrementMetric("rejected");
             throw new DomainAlertException("Đơn hàng không ở trạng thái chờ thanh toán", ENTITY_NAME, "ordernotpending");
         }
+        if (order.getExpiredAt() != null && order.getExpiredAt().isBefore(Instant.now())) {
+            order.setStatus(OrderStatus.CANCELLED);
+            orderRepository.save(order);
+            incrementMetric("rejected");
+            throw new DomainAlertException("Đơn hàng đã hết hạn thanh toán", ENTITY_NAME, "orderexpired");
+        }
         if (request.getAmount().compareTo(order.getFinalAmount()) < 0) {
             incrementMetric("rejected");
             throw new DomainAlertException("Số tiền thanh toán nhỏ hơn tổng giá trị đơn hàng", ENTITY_NAME, "insufficientamount");
@@ -121,7 +136,7 @@ public class HandlePaymentWebhookUseCase {
         order.setStatus(OrderStatus.PAID);
         orderRepository.save(order);
 
-        Payment payment = new Payment();
+        Payment payment = paymentRepository.findOneByOrderId(order.getId()).orElseGet(Payment::new);
         payment.setOrder(order);
         payment.setPaymentMethod(request.getPaymentMethod());
         payment.setTransactionCode(request.getTransactionCode());

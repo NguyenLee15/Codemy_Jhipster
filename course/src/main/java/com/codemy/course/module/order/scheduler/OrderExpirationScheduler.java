@@ -41,21 +41,17 @@ public class OrderExpirationScheduler {
     @SchedulerLock(name = "cancelExpiredOrders", lockAtMostFor = "PT5M", lockAtLeastFor = "PT30S")
     @Transactional
     public void cancelExpiredOrders() {
-        List<Order> expired = orderRepository.findAllByStatusAndExpiredAtBefore(
+        int cancelledCount = orderRepository.cancelExpiredOrders(
             OrderStatus.PENDING,
-            Instant.now(),
-            PageRequest.of(0, BATCH_SIZE)
+            OrderStatus.CANCELLED,
+            Instant.now()
         );
-        if (expired.isEmpty()) {
+        if (cancelledCount <= 0) {
             return;
         }
-        for (Order order : expired) {
-            order.setStatus(OrderStatus.CANCELLED);
-        }
-        orderRepository.saveAll(expired);
         if (meterRegistry != null) {
-            meterRegistry.counter("codemy_order_expired_total").increment(expired.size());
+            meterRegistry.counter("codemy_order_expired_total").increment(cancelledCount);
         }
-        log.info("Cancelled {} expired PENDING orders", expired.size());
+        log.info("Cancelled {} expired PENDING orders", cancelledCount);
     }
 }

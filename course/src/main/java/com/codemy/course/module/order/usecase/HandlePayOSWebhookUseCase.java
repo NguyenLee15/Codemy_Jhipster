@@ -130,6 +130,12 @@ public class HandlePayOSWebhookUseCase {
             recordMetric("ignored");
             return errorResponse("Đơn hàng không còn ở trạng thái chờ thanh toán");
         }
+        if (order.getExpiredAt() != null && order.getExpiredAt().isBefore(Instant.now())) {
+            order.setStatus(OrderStatus.CANCELLED);
+            orderRepository.save(order);
+            recordMetric("expired");
+            return errorResponse("Đơn hàng đã hết hạn thanh toán");
+        }
 
         BigDecimal paidAmount = parseAmount(data.get("amount"));
         if (paidAmount == null || paidAmount.compareTo(order.getFinalAmount()) < 0) {

@@ -109,6 +109,11 @@ public class ReconcilePayOSPaymentUseCase {
         if (order.getStatus() != OrderStatus.PENDING) {
             return response(order.getStatus().name(), "Đơn hàng không còn ở trạng thái chờ thanh toán");
         }
+        if (order.getExpiredAt() != null && order.getExpiredAt().isBefore(Instant.now())) {
+            order.setStatus(OrderStatus.CANCELLED);
+            orderRepository.save(order);
+            return response("CANCELLED", "Đơn hàng đã hết hạn thanh toán");
+        }
         if (paidAmount == null || order.getFinalAmount() == null || paidAmount.compareTo(order.getFinalAmount()) < 0) {
             throw new DomainAlertException("Số tiền PayOS không khớp đơn hàng", ENTITY_NAME, "invalidamount");
         }
@@ -173,6 +178,9 @@ public class ReconcilePayOSPaymentUseCase {
                 log.warn("Unable to parse paymentResponse during PayOS reconcile for order {}: {}",
                     order.getOrderCode(), ex.getMessage());
             }
+        }
+        if (payment.getTransactionCode() != null && !payment.getTransactionCode().trim().isEmpty()) {
+            return payment.getTransactionCode().trim();
         }
         return String.valueOf(PAYOS_ORDER_CODE_OFFSET + order.getId());
     }

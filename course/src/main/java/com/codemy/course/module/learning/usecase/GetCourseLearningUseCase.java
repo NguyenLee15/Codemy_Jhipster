@@ -32,12 +32,10 @@ public class GetCourseLearningUseCase {
 
     @Transactional(readOnly = true)
     public CourseLearningDTO execute(Long courseId) {
-        UserBasicInfo user = learningAccessSupport.resolveCurrentUser(ENTITY_NAME);
-
         CourseBasicInfo course = courseQueryPort.findById(courseId)
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy khóa học", ENTITY_NAME, "coursenotfound"));
 
-        learningAccessSupport.resolveEnrolledUser(courseId, ENTITY_NAME);
+        UserBasicInfo user = learningAccessSupport.resolveEnrolledUser(courseId, ENTITY_NAME);
 
         List<SectionBasicInfo> curriculum = courseQueryPort.getCurriculum(courseId);
         Map<Long, LessonProgress> progressByLesson = lessonProgressRepository.findAllByUserIdAndCourseId(user.getId(), courseId)

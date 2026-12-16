@@ -28,6 +28,7 @@
     <include file="config/liquibase/changelog/20261130000011_seed_curriculum_lessons.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261201000012_lesson_resource_version.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261201000013_drop_unused_audit_tables.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261216000014_codemy_indexes_and_constraints.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->

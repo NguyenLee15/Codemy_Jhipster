@@ -5,6 +5,7 @@ import com.codemy.course.module.course.domain.CoursePromotion;
 import com.codemy.course.module.course.domain.Lesson;
 import com.codemy.course.module.course.domain.LessonResource;
 import com.codemy.course.module.course.domain.Section;
+import com.codemy.course.module.course.domain.enumeration.LessonStatus;
 import com.codemy.course.module.course.domain.enumeration.PromotionStatus;
 import com.codemy.course.module.course.port.CourseQueryPort;
 import com.codemy.course.module.course.port.dto.CourseBasicInfo;
@@ -59,7 +60,7 @@ public class CourseQueryPortAdapter implements CourseQueryPort {
             return Collections.emptyList();
         }
         Map<Long, List<LessonBasicInfo>> lessonsBySection = lessonRepository
-            .findAllBySectionCourseIdOrderBySectionOrderIndexAscOrderIndexAsc(courseId)
+            .findAllBySectionCourseIdAndStatusOrderBySectionOrderIndexAscOrderIndexAsc(courseId, LessonStatus.PUBLISHED)
             .stream()
             .collect(Collectors.groupingBy(
                 lesson -> lesson.getSection().getId(),
@@ -93,7 +94,7 @@ public class CourseQueryPortAdapter implements CourseQueryPort {
         if (courseId == null || lessonId == null) {
             return false;
         }
-        return lessonRepository.existsByIdAndSectionCourseId(lessonId, courseId);
+        return lessonRepository.existsByIdAndSectionCourseIdAndStatus(lessonId, courseId, LessonStatus.PUBLISHED);
     }
 
     @Override

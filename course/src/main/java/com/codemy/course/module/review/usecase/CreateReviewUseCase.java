@@ -1,6 +1,8 @@
 package com.codemy.course.module.review.usecase;
 
+import com.codemy.course.module.course.domain.enumeration.CourseStatus;
 import com.codemy.course.module.course.port.CourseQueryPort;
+import com.codemy.course.module.course.port.dto.CourseBasicInfo;
 import com.codemy.course.module.learning.port.EnrollmentQueryPort;
 import com.codemy.course.module.review.domain.Review;
 import com.codemy.course.module.review.repository.ReviewRepository;
@@ -18,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -66,10 +69,22 @@ public class CreateReviewUseCase {
         Review saved;
         try {
             saved = runInTx(() -> upsertAndPublish(user.getId(), courseId, request));
-        } catch (DataIntegrityViolationException ex) {
+        } catch (DataIntegrityViolationException | ObjectOptimisticLockingFailureException ex) {
             saved = runInTx(() -> {
                 Review existing = reviewRepository.findOneByUserIdAndCourseId(user.getId(), courseId)
-                    .orElseThrow(() -> ex);
+                    .orElseGet(() -> {
+                        int restored = reviewRepository.restoreSoftDeleted(
+                            user.getId(),
+                            courseId,
+                            request.getRating(),
+                            request.getComment()
+                        );
+                        if (restored > 0) {
+                            return reviewRepository.findOneByUserIdAndCourseId(user.getId(), courseId)
+                                .orElseThrow(() -> ex);
+                        }
+                        throw ex;
+                    });
                 existing.setRating(request.getRating());
                 existing.setComment(request.getComment());
                 Review updated = reviewRepository.save(existing);
@@ -111,6 +126,11 @@ public class CreateReviewUseCase {
 
     @Transactional(readOnly = true)
     public Page<ReviewDTO> findByCourse(Long courseId, Pageable pageable) {
+        CourseBasicInfo course = courseQueryPort.findById(courseId)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy khóa học", ENTITY_NAME, "coursenotfound"));
+        if (course.getStatus() != CourseStatus.PUBLISHED) {
+            throw new DomainAlertException("Không thể xem đánh giá của khóa học chưa xuất bản", ENTITY_NAME, "forbidden");
+        }
         Page<Review> page = reviewRepository.findAllByCourseIdOrderByCreatedDateDesc(courseId, pageable);
         if (page.isEmpty()) {
             return Page.empty(pageable);

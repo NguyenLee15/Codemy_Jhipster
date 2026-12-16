@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -37,7 +38,7 @@ public class UpdateLessonProgressUseCase {
         LessonProgress saved;
         try {
             saved = runInTx(() -> createOrUpdateProgress(user.getId(), courseId, lessonId, request));
-        } catch (DataIntegrityViolationException ex) {
+        } catch (DataIntegrityViolationException | ObjectOptimisticLockingFailureException ex) {
             saved = runInTx(() -> {
                 LessonProgress existing = lessonProgressRepository.findOneByUserIdAndLessonId(user.getId(), lessonId)
                     .orElseThrow(() -> ex);

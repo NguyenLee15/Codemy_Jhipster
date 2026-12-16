@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -39,11 +40,12 @@ public class LessonNoteServiceImpl implements LessonNoteService {
 
         try {
             return runInTx(() -> upsertNote(user.getId(), courseId, lessonId, content));
-        } catch (DataIntegrityViolationException ex) {
+        } catch (DataIntegrityViolationException | ObjectOptimisticLockingFailureException ex) {
             return runInTx(() -> {
                 LessonNote existing = lessonNoteRepository
-                    .findOneByUserIdAndCourseIdAndLessonId(user.getId(), courseId, lessonId)
+                    .findOneByUserIdAndLessonId(user.getId(), lessonId)
                     .orElseThrow(() -> ex);
+                existing.setCourseId(courseId);
                 existing.setContent(content);
                 return toDto(lessonNoteRepository.save(existing));
             });
@@ -51,7 +53,7 @@ public class LessonNoteServiceImpl implements LessonNoteService {
     }
 
     private LessonNoteDTO upsertNote(Long userId, Long courseId, Long lessonId, String content) {
-        LessonNote note = lessonNoteRepository.findOneByUserIdAndCourseIdAndLessonId(userId, courseId, lessonId)
+        LessonNote note = lessonNoteRepository.findOneByUserIdAndLessonId(userId, lessonId)
             .orElseGet(() -> {
                 LessonNote created = new LessonNote();
                 created.setUserId(userId);
@@ -59,6 +61,7 @@ public class LessonNoteServiceImpl implements LessonNoteService {
                 created.setLessonId(lessonId);
                 return created;
             });
+        note.setCourseId(courseId);
         note.setContent(content);
         return toDto(lessonNoteRepository.saveAndFlush(note));
     }

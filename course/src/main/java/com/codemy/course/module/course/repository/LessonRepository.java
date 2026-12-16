@@ -37,12 +37,12 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
      * Lấy toàn bộ bài học của khóa học theo thứ tự chương và bài học.
      */
     @EntityGraph(attributePaths = "section")
-    List<Lesson> findAllBySectionCourseIdOrderBySectionOrderIndexAscOrderIndexAsc(Long courseId);
+    List<Lesson> findAllBySectionCourseIdAndStatusOrderBySectionOrderIndexAscOrderIndexAsc(Long courseId, LessonStatus status);
 
     /**
-     * Kiểm tra bài học có thuộc về khóa học hay không.
+     * Kiểm tra bài học đã xuất bản có thuộc về khóa học hay không.
      */
-    boolean existsByIdAndSectionCourseId(Long lessonId, Long courseId);
+    boolean existsByIdAndSectionCourseIdAndStatus(Long lessonId, Long courseId, LessonStatus status);
 
     /**
      * Đếm số bài học của khóa học theo trạng thái.

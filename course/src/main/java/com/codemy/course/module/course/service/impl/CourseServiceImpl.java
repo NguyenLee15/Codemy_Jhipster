@@ -146,12 +146,12 @@ public class CourseServiceImpl implements CourseService {
         dto.setStudentCount(studentCount);
         if (!promos.isEmpty() && course.getPrice() != null && course.getPrice().compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal percentBd = promos.get(0).getDiscountPercent();
-            Integer percent = percentBd != null ? percentBd.intValue() : null;
-            if (percent != null && percent > 0 && percent <= 100) {
-                BigDecimal factor = BigDecimal.valueOf(100 - percent)
-                    .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-                dto.setSalePrice(course.getPrice().multiply(factor).setScale(2, RoundingMode.HALF_UP));
-                dto.setDiscountPercent(percent);
+            if (percentBd != null && percentBd.compareTo(BigDecimal.ZERO) > 0 && percentBd.compareTo(BigDecimal.valueOf(100)) <= 0) {
+                BigDecimal multiplier = BigDecimal.ONE.subtract(
+                    percentBd.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP)
+                );
+                dto.setSalePrice(course.getPrice().multiply(multiplier).setScale(2, RoundingMode.HALF_UP).max(BigDecimal.ZERO));
+                dto.setDiscountPercent(percentBd.intValue());
             }
         }
         return dto;

@@ -106,7 +106,7 @@ class HandlePaymentWebhookUseCaseTest {
         order.addItem(item);
 
         when(paymentRepository.findOneByIdempotencyKey("IDEMP-2")).thenReturn(Optional.empty());
-        when(orderRepository.findOneWithItemsByOrderCode("ORD-123")).thenReturn(Optional.of(order));
+        when(orderRepository.findOneByOrderCodeForUpdate("ORD-123")).thenReturn(Optional.of(order));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(inv -> {
             Payment p = inv.getArgument(0);
             p.setId(99L);
@@ -134,7 +134,7 @@ class HandlePaymentWebhookUseCaseTest {
         order.setStatus(OrderStatus.CANCELLED);
 
         when(paymentRepository.findOneByIdempotencyKey("IDEMP-3")).thenReturn(Optional.empty());
-        when(orderRepository.findOneWithItemsByOrderCode("ORD-CANCEL")).thenReturn(Optional.of(order));
+        when(orderRepository.findOneByOrderCodeForUpdate("ORD-CANCEL")).thenReturn(Optional.of(order));
 
         PaymentCallbackRequest req = new PaymentCallbackRequest();
         req.setOrderCode("ORD-CANCEL");
@@ -170,7 +170,7 @@ class HandlePaymentWebhookUseCaseTest {
         when(paymentRepository.findOneByIdempotencyKey("IDEMP-RACE"))
             .thenReturn(Optional.empty())
             .thenReturn(Optional.of(committed));
-        when(orderRepository.findOneWithItemsByOrderCode("ORD-RACE")).thenReturn(Optional.of(order));
+        when(orderRepository.findOneByOrderCodeForUpdate("ORD-RACE")).thenReturn(Optional.of(order));
         when(paymentRepository.save(any(Payment.class))).thenThrow(new DataIntegrityViolationException("duplicate key"));
 
         PaymentCallbackRequest req = new PaymentCallbackRequest();

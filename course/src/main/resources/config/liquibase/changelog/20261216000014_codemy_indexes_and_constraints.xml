@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+
+    <changeSet id="20261216000014-uk-categories-slug" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="categories" indexName="uk_categories_slug"/></not>
+        </preConditions>
+        <createIndex tableName="categories" indexName="uk_categories_slug" unique="true">
+            <column name="slug"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-uk-courses-slug" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="courses" indexName="uk_courses_slug"/></not>
+        </preConditions>
+        <createIndex tableName="courses" indexName="uk_courses_slug" unique="true">
+            <column name="slug"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-uk-payments-order-id" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="payments" indexName="uk_payments_order_id"/></not>
+        </preConditions>
+        <createIndex tableName="payments" indexName="uk_payments_order_id" unique="true">
+            <column name="order_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-idx-orders-status-expired" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="orders" indexName="idx_orders_status_expired"/></not>
+        </preConditions>
+        <createIndex tableName="orders" indexName="idx_orders_status_expired">
+            <column name="status"/>
+            <column name="expired_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-idx-orders-user-created" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="orders" indexName="idx_orders_user_created"/></not>
+        </preConditions>
+        <createIndex tableName="orders" indexName="idx_orders_user_created">
+            <column name="user_id"/>
+            <column name="created_date"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-idx-enrollments-course-status" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="enrollments" indexName="idx_enrollments_course_status"/></not>
+        </preConditions>
+        <createIndex tableName="enrollments" indexName="idx_enrollments_course_status">
+            <column name="course_id"/>
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-idx-reviews-course-deleted-created" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="reviews" indexName="idx_reviews_course_deleted_created"/></not>
+        </preConditions>
+        <createIndex tableName="reviews" indexName="idx_reviews_course_deleted_created">
+            <column name="course_id"/>
+            <column name="deleted_at"/>
+            <column name="created_date"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-idx-lesson-progress-user-course" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="lesson_progress" indexName="idx_lesson_progress_user_course"/></not>
+        </preConditions>
+        <createIndex tableName="lesson_progress" indexName="idx_lesson_progress_user_course">
+            <column name="user_id"/>
+            <column name="course_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-idx-lesson-notes-user-course" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="lesson_notes" indexName="idx_lesson_notes_user_course"/></not>
+        </preConditions>
+        <createIndex tableName="lesson_notes" indexName="idx_lesson_notes_user_course">
+            <column name="user_id"/>
+            <column name="course_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-idx-course-promotions-active" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="course_promotions" indexName="idx_course_promotions_active"/></not>
+        </preConditions>
+        <createIndex tableName="course_promotions" indexName="idx_course_promotions_active">
+            <column name="course_id"/>
+            <column name="status"/>
+            <column name="start_at"/>
+            <column name="end_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-idx-sections-course-order" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="sections" indexName="idx_sections_course_order"/></not>
+        </preConditions>
+        <createIndex tableName="sections" indexName="idx_sections_course_order">
+            <column name="course_id"/>
+            <column name="order_index"/>
+            <column name="deleted_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261216000014-idx-lessons-section-status-order" author="codemy">
+        <preConditions onFail="MARK_RAN">
+            <not><indexExists tableName="lessons" indexName="idx_lessons_section_status_order"/></not>
+        </preConditions>
+        <createIndex tableName="lessons" indexName="idx_lessons_section_status_order">
+            <column name="section_id"/>
+            <column name="status"/>
+            <column name="order_index"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

@@ -121,6 +121,9 @@ class CreateReviewUseCaseTest {
         Page<Review> page = new PageImpl<>(Collections.singletonList(review));
         UserBasicInfo user = new UserBasicInfo(5L, "learner1", "Tran", "Binh", "l1@codemy.dev", Collections.emptySet());
 
+        CourseBasicInfo course = new CourseBasicInfo(10L, 1L, "Java", "java", BigDecimal.TEN, CourseStatus.PUBLISHED);
+
+        when(courseQueryPort.findById(10L)).thenReturn(Optional.of(course));
         when(reviewRepository.findAllByCourseIdOrderByCreatedDateDesc(10L, PageRequest.of(0, 10))).thenReturn(page);
         when(userDirectoryPort.findByIds(Collections.singletonList(5L))).thenReturn(Collections.singletonList(user));
 

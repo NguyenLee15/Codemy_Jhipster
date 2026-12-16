@@ -70,7 +70,9 @@ public class EnrollCourseUseCase {
         if (course.getStatus() != CourseStatus.PUBLISHED) {
             throw new DomainAlertException("Khóa học chưa được xuất bản", ENTITY_NAME, "coursenotpublished");
         }
-        if (course.getPrice() != null && course.getPrice().compareTo(BigDecimal.ZERO) > 0) {
+        BigDecimal effectivePrice = courseQueryPort.findEffectivePrice(courseId)
+            .orElse(course.getPrice() != null ? course.getPrice() : BigDecimal.ZERO);
+        if (effectivePrice.compareTo(BigDecimal.ZERO) > 0) {
             throw new DomainAlertException("Khóa học có phí cần hoàn tất đơn hàng trước khi học", ENTITY_NAME, "paymentrequired");
         }
 

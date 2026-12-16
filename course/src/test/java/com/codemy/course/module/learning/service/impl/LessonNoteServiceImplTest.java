@@ -84,7 +84,7 @@ class LessonNoteServiceImplTest {
         when(userDirectoryPort.findByLogin("learner1")).thenReturn(Optional.of(user));
         when(enrollmentQueryPort.hasCourseAccess(5L, 10L)).thenReturn(true);
         when(courseQueryPort.existsLessonInCourse(10L, 100L)).thenReturn(true);
-        when(lessonNoteRepository.findOneByUserIdAndCourseIdAndLessonId(5L, 10L, 100L)).thenReturn(Optional.empty());
+        when(lessonNoteRepository.findOneByUserIdAndLessonId(5L, 100L)).thenReturn(Optional.empty());
         when(lessonNoteRepository.saveAndFlush(any(LessonNote.class))).thenReturn(saved);
 
         LessonNoteDTO result = service.upsert(10L, 100L, "Key takeaway");
