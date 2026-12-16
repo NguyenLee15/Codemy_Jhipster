@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { 
@@ -13,7 +13,9 @@ import {
   ShieldAlert,
   ShieldCheck,
   Tag,
-  GraduationCap
+  GraduationCap,
+  Menu,
+  X
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 
@@ -77,8 +79,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const isAdmin = user?.role === "ADMIN" || user?.role === "ROLE_ADMIN";
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -114,8 +121,27 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
+      {/* Mobile Top Bar */}
+      <div className="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between border-b border-slate-800 sticky top-0 z-30">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+            <ShieldAlert className="w-4 h-4" />
+          </div>
+          <span className="font-bold text-sm">Codemy Admin</span>
+        </div>
+        <button
+          type="button"
+          aria-label={mobileMenuOpen ? "Đóng menu quản trị" : "Mở menu quản trị"}
+          aria-expanded={mobileMenuOpen}
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800"
+        >
+          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+        </button>
+      </div>
+
       {/* Sidebar */}
-      <aside className="w-full md:w-64 md:sticky md:top-0 md:h-screen bg-slate-900 text-slate-300 flex flex-col justify-between flex-shrink-0">
+      <aside className={`${mobileMenuOpen ? "flex" : "hidden"} md:flex w-full md:w-64 md:sticky md:top-0 md:h-screen bg-slate-900 text-slate-300 flex-col justify-between flex-shrink-0`}>
         <div>
           <div className="p-6 border-b border-slate-800 flex items-center justify-between">
             <div className="flex items-center gap-2">

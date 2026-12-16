@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
+import { CartProvider } from "@/lib/cart-context";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Toaster } from "sonner";
 
@@ -31,8 +32,10 @@ export default function RootLayout({
     <html lang="vi" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}>
       <body className="font-sans min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
         <AuthProvider>
-          <AppLayout>{children}</AppLayout>
-          <Toaster richColors position="top-right" />
+          <CartProvider>
+            <AppLayout>{children}</AppLayout>
+            <Toaster richColors position="top-right" />
+          </CartProvider>
         </AuthProvider>
       </body>
     </html>

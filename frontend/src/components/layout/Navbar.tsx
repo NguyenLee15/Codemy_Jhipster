@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { useCart } from "@/lib/cart-context";
 import { api } from "@/lib/api";
 import { 
   Search, 
@@ -17,7 +18,8 @@ import {
   ShieldAlert,
   ChevronDown,
   ArrowRight,
-  Code2
+  Code2,
+  ShoppingCart
 } from "lucide-react";
 
 interface CategoryTree {
@@ -29,6 +31,7 @@ interface CategoryTree {
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const { items: cartItems } = useCart();
   const router = useRouter();
   const pathname = usePathname();
   const [keyword, setKeyword] = useState("");
@@ -237,6 +240,18 @@ export function Navbar() {
 
           {/* Right Navigation / User Session */}
           <div className="flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/cart"
+              aria-label={`Giỏ hàng (${cartItems.length} khóa học)`}
+              className="relative p-2 rounded-xl text-slate-600 hover:text-indigo-600 hover:bg-slate-100/80 transition-colors"
+            >
+              <ShoppingCart className="w-4 h-4" />
+              {cartItems.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {cartItems.length}
+                </span>
+              )}
+            </Link>
             {user ? (
               <div className="flex items-center gap-2">
                 <Link

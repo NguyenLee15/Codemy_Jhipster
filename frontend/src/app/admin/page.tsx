@@ -133,6 +133,51 @@ export default function AdminDashboardPage() {
         })}
       </div>
 
+      {/* Revenue Bar Chart (7 recent days from loaded orders) */}
+      {orders.length > 0 && (() => {
+        const dayMap = new Map<string, number>();
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const key = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+          dayMap.set(key, 0);
+        }
+        orders.forEach((o) => {
+          if (o.status === "PAID" && o.createdAt) {
+            const d = new Date(o.createdAt);
+            const key = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+            if (dayMap.has(key)) {
+              dayMap.set(key, (dayMap.get(key) || 0) + Number(o.finalAmount || 0));
+            }
+          }
+        });
+        const bars = Array.from(dayMap.entries());
+        const maxVal = Math.max(...bars.map((b) => b[1]), 1);
+        return (
+          <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-base text-slate-900">Biểu đồ doanh thu 7 ngày gần nhất</h2>
+              <span className="text-xs text-slate-500">Đơn đã thanh toán</span>
+            </div>
+            <div className="grid grid-cols-7 gap-3 items-end h-36 pt-4">
+              {bars.map(([label, val]) => {
+                const heightPct = val > 0 ? Math.max(10, Math.round((val * 100) / maxVal)) : 4;
+                return (
+                  <div key={label} className="flex flex-col items-center gap-2 h-full justify-end">
+                    <div
+                      title={`${label}: ${formatVND(val)}`}
+                      className={`w-full max-w-[36px] rounded-t-lg transition-all ${val > 0 ? "bg-indigo-600 hover:bg-indigo-500" : "bg-slate-100"}`}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                    <span className="text-[11px] font-medium text-slate-500 tabular-nums">{label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Order Status Breakdown */}
       {orders.length > 0 && (
         <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 space-y-4">
