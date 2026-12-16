@@ -22,7 +22,9 @@ import {
   Trash2,
   FileText,
   Maximize2,
-  Minimize2
+  Minimize2,
+  Menu,
+  X
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -201,6 +203,7 @@ export default function LearningPlayerPage() {
   const [lockedInfo, setLockedInfo] = useState<{ course: any; curriculum?: any[] } | null>(null);
   const [activeLesson, setActiveLesson] = useState<LearningLesson | null>(null);
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
+  const [mobileCurriculumOpen, setMobileCurriculumOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [focusMode, setFocusMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"content" | "resources" | "notes" | "review">("content");
@@ -590,6 +593,7 @@ export default function LearningPlayerPage() {
     if (currentIndex > 0) {
       const prevL = flatLessons[currentIndex - 1];
       setActiveLesson(prevL);
+      setMobileCurriculumOpen(false);
       toast.info(`Quay lại: ${prevL.title}`);
     }
   };
@@ -609,6 +613,7 @@ export default function LearningPlayerPage() {
     if (currentIndex >= 0 && currentIndex < flatLessons.length - 1) {
       const nextL = flatLessons[currentIndex + 1];
       setActiveLesson(nextL);
+      setMobileCurriculumOpen(false);
       toast.info(`Chuyển sang: ${nextL.title}`);
     } else {
       toast.success("Chúc mừng! Bạn đã học đến bài cuối cùng của khóa học.");
@@ -647,6 +652,91 @@ export default function LearningPlayerPage() {
     setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const selectLesson = (lesson: LearningLesson) => {
+    setActiveLesson(lesson);
+    setMobileCurriculumOpen(false);
+  };
+
+  const renderCurriculum = () => {
+    if (!data) return null;
+
+    return (
+      <div className="divide-y divide-gray-800">
+      {data.sections.map((section, idx) => {
+        const isOpen = !!openSections[section.sectionId];
+        const completedCount = section.lessons.filter(l => l.completed).length;
+
+        return (
+          <div key={section.sectionId} className="bg-slate-900/50">
+            <button
+              onClick={() => toggleSection(section.sectionId)}
+              className="w-full flex items-center justify-between p-3.5 text-left text-xs font-semibold text-gray-300 hover:bg-slate-800/80 transition-colors"
+            >
+              <div>
+                <span className="text-indigo-400 font-bold">Chương {idx + 1}: </span>
+                <span>{section.title}</span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px] text-gray-500">
+                <span>{completedCount}/{section.lessons.length}</span>
+                {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </div>
+            </button>
+
+            {isOpen && (
+              <div className="divide-y divide-gray-800/60 bg-slate-900">
+                {section.lessons.map((lesson) => {
+                  const isCurrent = activeLesson?.lessonId === lesson.lessonId;
+                  return (
+                    <div
+                      key={lesson.lessonId}
+                      className={`p-3 pl-5 flex items-start gap-3 text-xs transition-colors ${
+                        isCurrent
+                          ? "bg-indigo-950/70 border-l-4 border-indigo-500 text-white font-medium"
+                          : "hover:bg-slate-800/50 text-gray-300"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        aria-label={lesson.completed ? `Bỏ đánh dấu hoàn thành ${lesson.title}` : `Đánh dấu hoàn thành ${lesson.title}`}
+                        onClick={() => toggleComplete(lesson)}
+                        className="mt-0.5 text-gray-400 hover:text-emerald-400 transition-colors flex-shrink-0"
+                      >
+                        {lesson.completed ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 fill-emerald-400/20" />
+                        ) : (
+                          <Circle className="w-4 h-4 text-gray-500" />
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => selectLesson(lesson)}
+                        className="flex-1 text-left space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded"
+                      >
+                        <p className={`line-clamp-2 ${isCurrent ? "font-bold text-indigo-300" : ""}`}>
+                          {lesson.title}
+                        </p>
+                        <div className="flex items-center gap-2 text-[11px] text-gray-500">
+                          <span>{formatDuration(lesson.durationSeconds)}</span>
+                          {lesson.lastWatchedPositionSeconds > 0 && !lesson.completed && (
+                            <span className="text-indigo-400 font-mono">
+                              (Dừng ở {formatDuration(lesson.lastWatchedPositionSeconds)})
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   if (lockedInfo) {
     return <LockedCourseView course={lockedInfo.course} curriculum={lockedInfo.curriculum} />;
   }
@@ -677,6 +767,17 @@ export default function LearningPlayerPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setMobileCurriculumOpen(true)}
+            aria-label="Mở mục lục khóa học"
+            aria-controls="mobile-curriculum-dialog"
+            aria-expanded={mobileCurriculumOpen}
+            className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors"
+          >
+            <Menu className="w-3.5 h-3.5" />
+            <span>Mục lục</span>
+          </button>
           <button
             type="button"
             onClick={() => setFocusMode((f) => !f)}
@@ -1074,86 +1175,44 @@ export default function LearningPlayerPage() {
         </div>
 
         {/* Right: Curriculum Sidebar */}
-        <div className={`${focusMode ? "hidden" : "flex"} bg-slate-900/95 border-l border-gray-800 overflow-y-auto max-h-[calc(100vh-7.5rem)] flex-col`}>
+        <div className={`${focusMode ? "hidden" : "hidden lg:flex"} bg-slate-900/95 border-l border-gray-800 overflow-y-auto max-h-[calc(100vh-7.5rem)] flex-col`}>
           <div className="p-4 border-b border-gray-800 bg-slate-800 sticky top-0 z-10">
             <h3 className="font-bold text-sm text-gray-200">Nội dung khóa học</h3>
           </div>
-
-          <div className="divide-y divide-gray-800">
-            {data.sections.map((section, idx) => {
-              const isOpen = !!openSections[section.sectionId];
-              const completedCount = section.lessons.filter(l => l.completed).length;
-
-              return (
-                <div key={section.sectionId} className="bg-slate-900/50">
-                  <button
-                    onClick={() => toggleSection(section.sectionId)}
-                    className="w-full flex items-center justify-between p-3.5 text-left text-xs font-semibold text-gray-300 hover:bg-slate-800/80 transition-colors"
-                  >
-                    <div>
-                      <span className="text-indigo-400 font-bold">Chương {idx + 1}: </span>
-                      <span>{section.title}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-[11px] text-gray-500">
-                      <span>{completedCount}/{section.lessons.length}</span>
-                      {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                    </div>
-                  </button>
-
-                  {isOpen && (
-                    <div className="divide-y divide-gray-800/60 bg-slate-900">
-                      {section.lessons.map((lesson) => {
-                        const isCurrent = activeLesson?.lessonId === lesson.lessonId;
-                        return (
-                          <div
-                            key={lesson.lessonId}
-                            className={`p-3 pl-5 flex items-start gap-3 text-xs transition-colors ${
-                              isCurrent
-                                ? "bg-indigo-950/70 border-l-4 border-indigo-500 text-white font-medium"
-                                : "hover:bg-slate-800/50 text-gray-300"
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              aria-label={lesson.completed ? `Bỏ đánh dấu hoàn thành ${lesson.title}` : `Đánh dấu hoàn thành ${lesson.title}`}
-                              onClick={() => toggleComplete(lesson)}
-                              className="mt-0.5 text-gray-400 hover:text-emerald-400 transition-colors flex-shrink-0"
-                            >
-                              {lesson.completed ? (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400 fill-emerald-400/20" />
-                              ) : (
-                                <Circle className="w-4 h-4 text-gray-500" />
-                              )}
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => setActiveLesson(lesson)}
-                              className="flex-1 text-left space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded"
-                            >
-                              <p className={`line-clamp-2 ${isCurrent ? "font-bold text-indigo-300" : ""}`}>
-                                {lesson.title}
-                              </p>
-                              <div className="flex items-center gap-2 text-[11px] text-gray-500">
-                                <span>{formatDuration(lesson.durationSeconds)}</span>
-                                {lesson.lastWatchedPositionSeconds > 0 && !lesson.completed && (
-                                  <span className="text-indigo-400 font-mono">
-                                    (Dừng ở {formatDuration(lesson.lastWatchedPositionSeconds)})
-                                  </span>
-                                )}
-                              </div>
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          {renderCurriculum()}
         </div>
       </div>
+
+      {mobileCurriculumOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 lg:hidden"
+          onClick={() => setMobileCurriculumOpen(false)}
+        >
+          <section
+            id="mobile-curriculum-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mục lục khóa học"
+            className="absolute inset-x-0 bottom-0 max-h-[85vh] rounded-t-2xl bg-slate-900 border-t border-gray-700 shadow-2xl flex flex-col overflow-hidden"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between p-4 border-b border-gray-800 bg-slate-800">
+              <h3 className="font-bold text-sm text-gray-200">Nội dung khóa học</h3>
+              <button
+                type="button"
+                onClick={() => setMobileCurriculumOpen(false)}
+                aria-label="Đóng mục lục"
+                className="p-2 -mr-2 rounded-lg text-gray-300 hover:bg-slate-700 hover:text-white transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto overscroll-contain">
+              {renderCurriculum()}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
