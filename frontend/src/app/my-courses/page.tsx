@@ -40,40 +40,16 @@ export default function MyCoursesPage() {
     setLoading(true);
     setError(null);
     try {
-      const [enrollRes, coursesRes] = await Promise.all([
-        api.get(`/services/course/api/enrollments/my?page=${pageIndex}&size=${pageSize}`),
-        api.get("/services/course/api/courses?page=0&size=100").catch(() => ({ data: [] })),
-      ]);
+      const enrollRes = await api.get(`/services/course/api/enrollments/my?page=${pageIndex}&size=${pageSize}`);
       const rawList = Array.isArray(enrollRes.data) ? enrollRes.data : (enrollRes.data?.content || []);
-      const list = rawList.filter((e: any) => e?.status !== "CANCELLED");
-      const courseList = Array.isArray(coursesRes.data) ? coursesRes.data : (coursesRes.data?.content || []);
-      const courseMap = new Map<number, any>();
-      for (const c of courseList) {
-        if (c?.id != null) courseMap.set(Number(c.id), c);
-      }
-      const enriched: EnrolledCourse[] = await Promise.all(
-        list.map(async (e: any) => {
-          const course = courseMap.get(Number(e.courseId));
-          let progressPercent = Number.isFinite(Number(e.progressPercent)) ? Number(e.progressPercent) : 0;
-          if (e.progressPercent == null && e.courseId != null) {
-            try {
-              const learningRes = await api.get(`/services/course/api/learning/courses/${e.courseId}`);
-              const total = Number(learningRes.data?.totalLessons || 0);
-              const done = Number(learningRes.data?.completedLessons || 0);
-              progressPercent = total > 0 ? Math.round((done * 100) / total) : 0;
-            } catch {
-              progressPercent = 0;
-            }
-          }
-          return {
-            ...e,
-            courseTitle: e.courseTitle || course?.title || `Khóa học #${e.courseId}`,
-            courseSlug: e.courseSlug || course?.slug || String(e.courseId),
-            thumbnailUrl: e.thumbnailUrl || course?.thumbnailUrl,
-            progressPercent,
-          };
-        })
-      );
+      const enriched: EnrolledCourse[] = rawList
+        .filter((e: any) => e?.status !== "CANCELLED")
+        .map((e: any) => ({
+          ...e,
+          courseTitle: e.courseTitle || `Khóa học #${e.courseId}`,
+          courseSlug: e.courseSlug || String(e.courseId),
+          progressPercent: Number.isFinite(Number(e.progressPercent)) ? Number(e.progressPercent) : 0,
+        }));
       setCourses(enriched);
       const rawHeader = enrollRes.headers?.["x-total-count"];
       const headerTotal = rawHeader != null && rawHeader !== "" ? Number(rawHeader) : NaN;

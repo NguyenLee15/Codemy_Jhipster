@@ -6,8 +6,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,6 +41,15 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
      */
     @EntityGraph(attributePaths = "section")
     List<Lesson> findAllBySectionCourseIdAndStatusOrderBySectionOrderIndexAscOrderIndexAsc(Long courseId, LessonStatus status);
+
+    /**
+     * Đếm số bài học theo trạng thái cho nhiều khóa học cùng lúc.
+     */
+    @Query("SELECT l.section.course.id, COUNT(l) FROM Lesson l WHERE l.section.course.id IN :courseIds AND l.status = :status GROUP BY l.section.course.id")
+    List<Object[]> countByCourseIdsAndStatus(
+        @Param("courseIds") Collection<Long> courseIds,
+        @Param("status") LessonStatus status
+    );
 
     /**
      * Kiểm tra bài học đã xuất bản có thuộc về khóa học hay không.

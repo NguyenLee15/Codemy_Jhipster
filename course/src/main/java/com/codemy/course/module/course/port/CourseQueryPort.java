@@ -5,7 +5,10 @@ import com.codemy.course.module.course.port.dto.LessonResourceBasicInfo;
 import com.codemy.course.module.course.port.dto.SectionBasicInfo;
 
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -21,4 +24,12 @@ public interface CourseQueryPort {
     boolean existsLessonInCourse(Long courseId, Long lessonId);
 
     Optional<BigDecimal> findEffectivePrice(Long courseId);
+
+    default Map<Long, CourseBasicInfo> findByIds(Collection<Long> courseIds) {
+        return Collections.emptyMap();
+    }
+
+    default Map<Long, Integer> countPublishedLessonsByCourseIds(Collection<Long> courseIds) {
+        return Collections.emptyMap();
+    }
 }

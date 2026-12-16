@@ -4,9 +4,11 @@ import com.codemy.course.module.course.domain.enumeration.CourseStatus;
 import com.codemy.course.module.course.port.CourseQueryPort;
 import com.codemy.course.module.course.port.dto.CourseBasicInfo;
 import com.codemy.course.module.learning.domain.Enrollment;
+import com.codemy.course.module.learning.domain.LessonProgress;
 import com.codemy.course.module.learning.domain.enumeration.EnrollmentSource;
 import com.codemy.course.module.learning.domain.enumeration.EnrollmentStatus;
 import com.codemy.course.module.learning.repository.EnrollmentRepository;
+import com.codemy.course.module.learning.repository.LessonProgressRepository;
 import com.codemy.course.module.learning.service.dto.EnrollmentDTO;
 import com.codemy.course.module.shared.exception.DomainAlertException;
 import com.codemy.course.module.shared.port.UserDirectoryPort;
@@ -24,7 +26,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Xử lý ghi danh khóa học idempotent: xác thực người dùng qua {@link UserDirectoryPort}
@@ -38,6 +44,7 @@ public class EnrollCourseUseCase {
     private final EnrollmentRepository enrollmentRepository;
     private final CourseQueryPort courseQueryPort;
     private final UserDirectoryPort userDirectoryPort;
+    private LessonProgressRepository lessonProgressRepository;
     private MeterRegistry meterRegistry;
     private TransactionTemplate transactionTemplate;
 
@@ -49,6 +56,11 @@ public class EnrollCourseUseCase {
         this.enrollmentRepository = enrollmentRepository;
         this.courseQueryPort = courseQueryPort;
         this.userDirectoryPort = userDirectoryPort;
+    }
+
+    @Autowired(required = false)
+    void setLessonProgressRepository(LessonProgressRepository lessonProgressRepository) {
+        this.lessonProgressRepository = lessonProgressRepository;
     }
 
     @Autowired(required = false)
@@ -118,7 +130,45 @@ public class EnrollCourseUseCase {
     @Transactional(readOnly = true)
     public Page<EnrollmentDTO> findMyEnrollments(Pageable pageable) {
         UserBasicInfo user = resolveCurrentUser();
-        return enrollmentRepository.findAllByUserId(user.getId(), pageable).map(this::toDto);
+        Page<Enrollment> page = enrollmentRepository.findAllByUserIdAndStatusOrderByEnrolledAtDesc(
+            user.getId(),
+            EnrollmentStatus.ACTIVE,
+            pageable
+        );
+        List<Long> courseIds = page.getContent().stream()
+            .map(Enrollment::getCourseId)
+            .distinct()
+            .collect(Collectors.toList());
+        if (courseIds.isEmpty()) {
+            return page.map(this::toDto);
+        }
+
+        Map<Long, CourseBasicInfo> coursesById = courseQueryPort.findByIds(courseIds);
+        Map<Long, Integer> totalLessonsByCourse = courseQueryPort.countPublishedLessonsByCourseIds(courseIds);
+        Map<Long, List<LessonProgress>> progressByCourse = lessonProgressRepository != null
+            ? lessonProgressRepository.findAllByUserIdAndCourseIdIn(user.getId(), courseIds).stream()
+                .collect(Collectors.groupingBy(LessonProgress::getCourseId))
+            : Collections.emptyMap();
+
+        return page.map(enrollment -> {
+            CourseBasicInfo course = coursesById.get(enrollment.getCourseId());
+            int totalLessons = totalLessonsByCourse.getOrDefault(enrollment.getCourseId(), 0);
+            long completedLessons = progressByCourse.getOrDefault(enrollment.getCourseId(), Collections.emptyList())
+                .stream()
+                .filter(p -> Boolean.TRUE.equals(p.getCompleted()))
+                .count();
+            int progressPercent = totalLessons > 0 ? (int) Math.round((completedLessons * 100.0) / totalLessons) : 0;
+            return new EnrollmentDTO(
+                enrollment.getId(),
+                enrollment.getUserId(),
+                enrollment.getCourseId(),
+                enrollment.getStatus(),
+                enrollment.getEnrolledAt(),
+                course != null ? course.getTitle() : null,
+                course != null ? course.getSlug() : null,
+                progressPercent
+            );
+        });
     }
 
     private UserBasicInfo resolveCurrentUser() {

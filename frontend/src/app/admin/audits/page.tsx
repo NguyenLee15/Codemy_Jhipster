@@ -127,17 +127,19 @@ export default function AdminAuditsPage() {
       try {
         const nextDay = new Date(`${toDate}T00:00:00`);
         nextDay.setDate(nextDay.getDate() + 1);
+        const pad = (n: number) => String(n).padStart(2, "0");
         const toDateParam = Number.isNaN(nextDay.getTime())
           ? toDate
-          : nextDay.toISOString().slice(0, 10);
+          : `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}`;
         const res = await api.get(
           `/services/uaa/management/audits?fromDate=${encodeURIComponent(fromDate)}&toDate=${encodeURIComponent(
             toDateParam
-          )}&page=0&size=500&sort=id,desc`
+          )}&page=${Math.max(0, page - 1)}&size=${PAGE_SIZE}&sort=id,desc`
         );
         const list: AuditEventItem[] = Array.isArray(res.data) ? res.data : res.data?.content || [];
         list.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-        const headerTotal = Number(res.headers?.["x-total-count"]);
+        const rawHeader = res.headers?.["x-total-count"];
+        const headerTotal = rawHeader != null && rawHeader !== "" ? Number(rawHeader) : NaN;
         setTotalServerCount(Number.isFinite(headerTotal) && headerTotal >= list.length ? headerTotal : list.length);
         setEvents(list);
         if (showToast) {
@@ -150,7 +152,7 @@ export default function AdminAuditsPage() {
         setRefreshing(false);
       }
     },
-    [fromDate, toDate]
+    [fromDate, toDate, page]
   );
 
   useEffect(() => {
@@ -161,7 +163,7 @@ export default function AdminAuditsPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [keyword, typeFilter, fromDate, toDate]);
+  }, [fromDate, toDate]);
 
   const filteredEvents = useMemo(() => {
     const q = keyword.trim().toLowerCase();
@@ -183,9 +185,9 @@ export default function AdminAuditsPage() {
     return { total, success, failure, uniquePrincipals };
   }, [events, totalServerCount]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil((totalServerCount ?? filteredEvents.length) / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filteredEvents.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pageRows = filteredEvents;
 
   const resetFilters = () => {
     const range = getDefaultDateRange();
@@ -227,8 +229,9 @@ export default function AdminAuditsPage() {
     },
   ];
 
+  const totalForPaging = totalServerCount ?? filteredEvents.length;
   const startIdx = filteredEvents.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const endIdx = Math.min(safePage * PAGE_SIZE, filteredEvents.length);
+  const endIdx = filteredEvents.length === 0 ? 0 : Math.min((safePage - 1) * PAGE_SIZE + filteredEvents.length, totalForPaging);
 
   return (
     <div className="space-y-4">

@@ -24,10 +24,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Component
@@ -47,6 +50,32 @@ public class CourseQueryPortAdapter implements CourseQueryPort {
             return Optional.empty();
         }
         return courseRepository.findById(courseId).map(this::toBasicInfo);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, CourseBasicInfo> findByIds(Collection<Long> courseIds) {
+        if (courseIds == null || courseIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return courseRepository.findAllById(courseIds).stream()
+            .map(this::toBasicInfo)
+            .collect(Collectors.toMap(CourseBasicInfo::getId, Function.identity(), (a, b) -> a));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Integer> countPublishedLessonsByCourseIds(Collection<Long> courseIds) {
+        if (courseIds == null || courseIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<Long, Integer> counts = new HashMap<>();
+        for (Object[] row : lessonRepository.countByCourseIdsAndStatus(courseIds, LessonStatus.PUBLISHED)) {
+            if (row != null && row.length >= 2 && row[0] instanceof Number && row[1] instanceof Number) {
+                counts.put(((Number) row[0]).longValue(), ((Number) row[1]).intValue());
+            }
+        }
+        return counts;
     }
 
     @Override

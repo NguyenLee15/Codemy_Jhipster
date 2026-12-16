@@ -1,5 +1,6 @@
 package com.codemy.course.module.course.web.facade;
 
+import com.codemy.course.module.course.domain.enumeration.CourseLevel;
 import com.codemy.course.module.course.service.CourseService;
 import com.codemy.course.module.course.service.dto.CourseDTO;
 import com.codemy.course.module.course.usecase.CreateCourseUseCase;
@@ -42,7 +43,18 @@ public class CourseApiFacade {
     }
 
     public ResponseEntity<List<CourseDTO>> listPublished(Pageable pageable) {
-        Page<CourseDTO> page = courseService.findPublished(pageable);
+        return listPublished(null, null, null, null, null, pageable);
+    }
+
+    public ResponseEntity<List<CourseDTO>> listPublished(
+        String keyword,
+        Long categoryId,
+        String categorySlug,
+        CourseLevel level,
+        Boolean free,
+        Pageable pageable
+    ) {
+        Page<CourseDTO> page = courseService.findPublished(keyword, categoryId, categorySlug, level, free, pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }

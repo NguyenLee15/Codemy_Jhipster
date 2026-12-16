@@ -1,5 +1,6 @@
 package com.codemy.course.module.order.web.facade;
 
+import com.codemy.course.module.order.domain.enumeration.OrderStatus;
 import com.codemy.course.module.order.service.dto.CreateOrderRequest;
 import com.codemy.course.module.order.service.dto.OrderDTO;
 import com.codemy.course.module.order.service.dto.OrderSummaryDTO;
@@ -28,8 +29,8 @@ public class OrderApiFacade {
         return ResponseEntity.created(new URI("/api/orders/" + result.getOrderCode())).body(result);
     }
 
-    public ResponseEntity<List<OrderDTO>> myOrders(Pageable pageable) {
-        Page<OrderDTO> page = createOrderUseCase.findMyOrders(pageable);
+    public ResponseEntity<List<OrderDTO>> myOrders(OrderStatus status, Pageable pageable) {
+        Page<OrderDTO> page = createOrderUseCase.findMyOrders(status, pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }

@@ -31,4 +31,6 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     );
 
     Page<Enrollment> findAllByUserId(Long userId, Pageable pageable);
+
+    Page<Enrollment> findAllByUserIdAndStatusOrderByEnrolledAtDesc(Long userId, EnrollmentStatus status, Pageable pageable);
 }

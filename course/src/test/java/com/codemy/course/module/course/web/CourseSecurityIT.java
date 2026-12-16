@@ -156,4 +156,13 @@ class CourseSecurityIT {
         mockMvc.perform(delete("/api/categories/" + category.getId()))
             .andExpect(status().isNoContent());
     }
+
+    @Test
+    void should_filterAndValidateSort_when_listingPublishedCourses() throws Exception {
+        mockMvc.perform(get("/api/courses?page=0&size=6&keyword=java&free=false&sort=price,asc"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/courses?page=0&size=6&sort=invalidField,asc"))
+            .andExpect(status().isBadRequest());
+    }
 }

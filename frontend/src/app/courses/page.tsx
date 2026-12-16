@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useEffect, useMemo, useState, Suspense } from "react";
+import React, { useCallback, useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { 
   Layers, 
   RotateCcw, 
   ChevronRight, 
   SlidersHorizontal,
-  X
+  X,
+  AlertCircle
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, getErrorMessage } from "@/lib/api";
 import { Course, CourseCard } from "@/components/course/CourseCard";
 
 interface CategoryTree {
@@ -26,7 +27,10 @@ function CoursesContent() {
   const initialQuery = searchParams.get("q") || "";
   const initialCategory = searchParams.get("category") || "";
 
-  const [allCourses, setAllCourses] = useState<Course[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [totalItems, setTotalItems] = useState(0);
+  const [page, setPage] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<CategoryTree[]>([]);
   const [keyword, setKeyword] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory || null);
@@ -35,15 +39,18 @@ function CoursesContent() {
   const [sortBy, setSortBy] = useState<"NEWEST" | "PRICE_ASC" | "PRICE_DESC" | "RATING">("NEWEST");
   const [loading, setLoading] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const pageSize = 12;
 
   // Sync category param from URL
   useEffect(() => {
     const cat = searchParams.get("category");
     setSelectedCategory(cat || null);
+    setPage(0);
   }, [searchParams]);
 
   useEffect(() => {
     setKeyword(searchParams.get("q") || "");
+    setPage(0);
   }, [searchParams]);
 
   // Fetch Category Tree
@@ -68,71 +75,66 @@ function CoursesContent() {
     fetchCategories();
   }, []);
 
-  // Fetch Courses once on mount
-  useEffect(() => {
-    const controller = new AbortController();
-    let cancelled = false;
-
-    async function fetchCourses() {
-      setLoading(true);
-      try {
-        const res = await api.get("/services/course/api/courses?page=0&size=100", { signal: controller.signal });
-        const list: Course[] = Array.isArray(res.data) ? res.data : (res.data?.content || []);
-        if (!cancelled) {
-          setAllCourses(list);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          console.error("Lỗi tải danh sách khóa học:", err);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
+  const fetchCourses = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const sortParam =
+        sortBy === "PRICE_ASC"
+          ? "price,asc"
+          : sortBy === "PRICE_DESC"
+          ? "price,desc"
+          : sortBy === "RATING"
+          ? "averageRating,desc"
+          : "id,desc";
+      const params = new URLSearchParams({
+        page: String(page),
+        size: String(pageSize),
+        sort: sortParam,
+      });
+      if (keyword.trim()) {
+        params.set("keyword", keyword.trim());
+      }
+      if (selectedCategory) {
+        if (/^\d+$/.test(selectedCategory)) {
+          params.set("categoryId", selectedCategory);
+        } else {
+          params.set("categorySlug", selectedCategory);
         }
       }
-    }
-    fetchCourses();
+      if (selectedLevel !== "ALL") {
+        params.set("level", selectedLevel);
+      }
+      if (priceFilter === "FREE") {
+        params.set("free", "true");
+      } else if (priceFilter === "PAID") {
+        params.set("free", "false");
+      }
 
+      const res = await api.get(`/services/course/api/courses?${params.toString()}`, { signal });
+      const list: Course[] = Array.isArray(res.data) ? res.data : (res.data?.content || []);
+      setCourses(list);
+      const rawTotal = res.headers?.["x-total-count"];
+      const parsedTotal = rawTotal != null && rawTotal !== "" ? Number(rawTotal) : NaN;
+      setTotalItems(Number.isFinite(parsedTotal) ? parsedTotal : list.length);
+    } catch (err: any) {
+      if (err?.name !== "CanceledError" && err?.code !== "ERR_CANCELED") {
+        setError(getErrorMessage(err, "Không thể tải danh sách khóa học."));
+      }
+    } finally {
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
+    }
+  }, [page, sortBy, keyword, selectedCategory, selectedLevel, priceFilter]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchCourses(controller.signal);
     return () => {
-      cancelled = true;
       controller.abort();
     };
-  }, []);
-
-  const courses = useMemo(() => {
-    let filtered = allCourses;
-    if (selectedCategory) {
-      const allFlatCats = categories.flatMap((cat) => [cat, ...(cat.children || [])]);
-      const matchedCat = allFlatCats.find(
-        (cat) => cat.slug === selectedCategory || String(cat.id) === selectedCategory
-      );
-      filtered = filtered.filter(
-        (c: any) =>
-          c.categorySlug === selectedCategory ||
-          c.category?.slug === selectedCategory ||
-          String(c.categoryId) === selectedCategory ||
-          (matchedCat && (Number(c.categoryId) === Number(matchedCat.id) || Number(c.category?.id) === Number(matchedCat.id)))
-      );
-    }
-    if (keyword.trim()) {
-      const q = keyword.trim().toLowerCase();
-      filtered = filtered.filter((c) => (c.title || "").toLowerCase().includes(q));
-    }
-    if (selectedLevel !== "ALL") {
-      filtered = filtered.filter((c) => c.level === selectedLevel);
-    }
-    if (priceFilter === "FREE") {
-      filtered = filtered.filter((c) => c.price === 0);
-    } else if (priceFilter === "PAID") {
-      filtered = filtered.filter((c) => c.price > 0);
-    }
-    return [...filtered].sort((a, b) => {
-      if (sortBy === "PRICE_ASC") return a.price - b.price;
-      if (sortBy === "PRICE_DESC") return b.price - a.price;
-      if (sortBy === "RATING") return (b.averageRating || 0) - (a.averageRating || 0);
-      return b.id - a.id;
-    });
-  }, [allCourses, categories, keyword, selectedLevel, selectedCategory, priceFilter, sortBy]);
+  }, [fetchCourses]);
 
   const resetFilters = () => {
     setKeyword("");
@@ -140,6 +142,7 @@ function CoursesContent() {
     setSelectedLevel("ALL");
     setPriceFilter("ALL");
     setSortBy("NEWEST");
+    setPage(0);
     router.push("/courses");
   };
 
@@ -280,7 +283,10 @@ function CoursesContent() {
                   <button
                     key={lvl.id}
                     type="button"
-                    onClick={() => setSelectedLevel(lvl.id)}
+                    onClick={() => {
+                      setSelectedLevel(lvl.id);
+                      setPage(0);
+                    }}
                     className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                       selectedLevel === lvl.id 
                         ? "bg-indigo-50 text-indigo-700 font-bold" 
@@ -301,27 +307,36 @@ function CoursesContent() {
               <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl text-[11px] font-semibold text-center">
                 <button
                   type="button"
-                  onClick={() => setPriceFilter("ALL")}
+                  onClick={() => {
+                    setPriceFilter("ALL");
+                    setPage(0);
+                  }}
                   className={`py-1.5 rounded-lg transition-all ${
-                    priceFilter === "ALL" ? "bg-white text-slate-950 shadow-xs font-bold" : "text-slate-600"
+                    priceFilter === "ALL" ? "bg-white text-slate-950 shadow-sm font-bold" : "text-slate-600"
                   }`}
                 >
                   Tất cả
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPriceFilter("FREE")}
+                  onClick={() => {
+                    setPriceFilter("FREE");
+                    setPage(0);
+                  }}
                   className={`py-1.5 rounded-lg transition-all ${
-                    priceFilter === "FREE" ? "bg-white text-slate-950 shadow-xs font-bold" : "text-slate-600"
+                    priceFilter === "FREE" ? "bg-white text-slate-950 shadow-sm font-bold" : "text-slate-600"
                   }`}
                 >
                   Miễn phí
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPriceFilter("PAID")}
+                  onClick={() => {
+                    setPriceFilter("PAID");
+                    setPage(0);
+                  }}
                   className={`py-1.5 rounded-lg transition-all ${
-                    priceFilter === "PAID" ? "bg-white text-slate-950 shadow-xs font-bold" : "text-slate-600"
+                    priceFilter === "PAID" ? "bg-white text-slate-950 shadow-sm font-bold" : "text-slate-600"
                   }`}
                 >
                   Có phí
@@ -342,7 +357,10 @@ function CoursesContent() {
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
                   Từ khóa: &ldquo;{keyword}&rdquo;
                   <button
-                    onClick={() => setKeyword("")}
+                    onClick={() => {
+                      setKeyword("");
+                      setPage(0);
+                    }}
                     className="text-indigo-500 hover:text-indigo-800 p-0.5"
                     aria-label="Xóa từ khóa"
                   >
@@ -361,7 +379,10 @@ function CoursesContent() {
               <span className="text-xs text-slate-500 font-medium whitespace-nowrap">Sắp xếp:</span>
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
+                onChange={(e) => {
+                  setSortBy(e.target.value as any);
+                  setPage(0);
+                }}
                 aria-label="Sắp xếp danh sách khóa học"
                 className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               >
@@ -376,7 +397,7 @@ function CoursesContent() {
           {/* Results Count & Section Heading */}
           <div className="flex items-center justify-between text-xs text-slate-500 px-1">
             <h2 className="text-sm font-bold text-slate-900">
-              Danh sách khóa học ({courses.length})
+              Danh sách khóa học ({totalItems || courses.length})
             </h2>
             {hasActiveFilters && (
               <span className="text-xs text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
@@ -397,11 +418,50 @@ function CoursesContent() {
                 </div>
               ))}
             </div>
+          ) : error ? (
+            <div role="alert" className="text-center py-16 bg-white rounded-3xl border border-rose-200 space-y-3 p-8">
+              <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
+              <p className="text-sm font-semibold text-rose-700">{error}</p>
+              <button
+                type="button"
+                onClick={() => void fetchCourses()}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+              >
+                Thử lại
+              </button>
+            </div>
           ) : courses.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-              {courses.map((course) => (
-                <CourseCard key={course.id} course={course} />
-              ))}
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                {courses.map((course) => (
+                  <CourseCard key={course.id} course={course} />
+                ))}
+              </div>
+              {totalItems > pageSize && (
+                <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
+                  <span>
+                    Trang {page + 1} / {Math.max(1, Math.ceil(totalItems / pageSize))} ({totalItems} khóa học)
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={page === 0}
+                      onClick={() => setPage((p) => Math.max(0, p - 1))}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+                    >
+                      Trước
+                    </button>
+                    <button
+                      type="button"
+                      disabled={(page + 1) * pageSize >= totalItems}
+                      onClick={() => setPage((p) => p + 1)}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+                    >
+                      Sau
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="text-center py-20 bg-white rounded-3xl border border-slate-200/80 space-y-4 p-8">

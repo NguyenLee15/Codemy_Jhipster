@@ -3,6 +3,7 @@ package com.codemy.course.module.course.service.impl;
 import com.codemy.course.module.course.domain.Category;
 import com.codemy.course.module.course.domain.Course;
 import com.codemy.course.module.course.domain.CoursePromotion;
+import com.codemy.course.module.course.domain.enumeration.CourseLevel;
 import com.codemy.course.module.course.domain.enumeration.CourseStatus;
 import com.codemy.course.module.course.domain.enumeration.PromotionStatus;
 import com.codemy.course.module.course.mapper.CourseMapper;
@@ -97,6 +98,37 @@ public class CourseServiceImpl implements CourseService {
     @Transactional(readOnly = true)
     public Page<CourseDTO> findPublished(Pageable pageable) {
         return enrichPage(courseRepository.findAllByStatus(CourseStatus.PUBLISHED, pageable));
+    }
+
+    /**
+     * Tìm kiếm và lọc khóa học đã xuất bản theo trang.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Page<CourseDTO> findPublished(
+        String keyword,
+        Long categoryId,
+        String categorySlug,
+        CourseLevel level,
+        Boolean free,
+        Pageable pageable
+    ) {
+        String normalizedKeyword = keyword != null && !keyword.trim().isEmpty() ? keyword.trim() : null;
+        String normalizedSlug = categorySlug != null && !categorySlug.trim().isEmpty() ? categorySlug.trim() : null;
+        if (normalizedKeyword == null && categoryId == null && normalizedSlug == null && level == null && free == null) {
+            return findPublished(pageable);
+        }
+        return enrichPage(
+            courseRepository.searchPublished(
+                CourseStatus.PUBLISHED,
+                normalizedKeyword,
+                categoryId,
+                normalizedSlug,
+                level,
+                free,
+                pageable
+            )
+        );
     }
 
     /**

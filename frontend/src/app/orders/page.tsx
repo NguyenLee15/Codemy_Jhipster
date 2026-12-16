@@ -49,11 +49,12 @@ export default function MyOrdersPage() {
   const [cancellingCode, setCancellingCode] = useState<string | null>(null);
   const pageSize = 10;
 
-  const fetchOrders = useCallback(async (pageIndex = page) => {
+  const fetchOrders = useCallback(async (pageIndex = page, filterStatus = statusFilter) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get(`/services/course/api/orders/my?page=${pageIndex}&size=${pageSize}`);
+      const statusParam = filterStatus !== "ALL" ? `&status=${filterStatus}` : "";
+      const res = await api.get(`/services/course/api/orders/my?page=${pageIndex}&size=${pageSize}${statusParam}`);
       const list = Array.isArray(res.data)
         ? res.data
         : Array.isArray(res.data?.content)
@@ -73,7 +74,7 @@ export default function MyOrdersPage() {
     } finally {
       setLoading(false);
     }
-  }, [page]);
+  }, [page, statusFilter]);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -81,9 +82,9 @@ export default function MyOrdersPage() {
       return;
     }
     if (user) {
-      void fetchOrders(page);
+      void fetchOrders(page, statusFilter);
     }
-  }, [user, isLoading, router, page, fetchOrders]);
+  }, [user, isLoading, router, page, statusFilter, fetchOrders]);
 
   const handleCancelOrder = async (orderCode: string) => {
     if (!confirm(`Bạn có chắc chắn muốn hủy đơn hàng #${orderCode}?`)) return;
@@ -181,14 +182,14 @@ export default function MyOrdersPage() {
         </div>
 
         {/* Status Filters */}
-        {orders.length > 0 && (
+        {(orders.length > 0 || statusFilter !== "ALL") && (
           <div className="flex flex-wrap items-center gap-2 pt-4" role="tablist">
             {[
-              { id: "ALL", label: "Tất cả", count: orders.length },
-              { id: "PAID", label: "Đã thanh toán", count: orders.filter(o => o.status === "PAID").length },
-              { id: "PENDING", label: "Chờ thanh toán", count: orders.filter(o => o.status === "PENDING").length },
-              { id: "CANCELLED", label: "Đã hủy", count: orders.filter(o => o.status === "CANCELLED").length },
-              { id: "REFUNDED", label: "Đã hoàn tiền", count: orders.filter(o => o.status === "REFUNDED").length },
+              { id: "ALL", label: "Tất cả" },
+              { id: "PAID", label: "Đã thanh toán" },
+              { id: "PENDING", label: "Chờ thanh toán" },
+              { id: "CANCELLED", label: "Đã hủy" },
+              { id: "REFUNDED", label: "Đã hoàn tiền" },
             ].map((f) => {
               const active = statusFilter === f.id;
               return (
@@ -197,7 +198,10 @@ export default function MyOrdersPage() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setStatusFilter(f.id as any)}
+                  onClick={() => {
+                    setStatusFilter(f.id as any);
+                    setPage(0);
+                  }}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
                     active
                       ? "bg-indigo-50 text-indigo-700 border-indigo-600 shadow-sm font-bold"
@@ -205,11 +209,6 @@ export default function MyOrdersPage() {
                   }`}
                 >
                   <span>{f.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                    active ? "bg-indigo-200/70 text-indigo-800" : "bg-slate-100 text-slate-500"
-                  }`}>
-                    {f.count}
-                  </span>
                 </button>
               );
             })}

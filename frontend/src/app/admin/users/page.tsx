@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Shield, Ban, CheckCircle, Trash2, Search, Eye } from "lucide-react";
+import { Shield, Ban, CheckCircle, Trash2, Search, Eye, Plus, Edit3, X, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { api, getErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
@@ -12,6 +12,18 @@ export default function AdminUsersPage() {
   const [role, setRole] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyUserId, setBusyUserId] = useState<number | null>(null);
+
+  // Modal Create/Edit User
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<any | null>(null);
+  const [formLogin, setFormLogin] = useState("");
+  const [formEmail, setFormEmail] = useState("");
+  const [formFirstName, setFormFirstName] = useState("");
+  const [formLastName, setFormLastName] = useState("");
+  const [formRole, setFormRole] = useState<"ROLE_USER" | "ROLE_ADMIN">("ROLE_USER");
+  const [formActivated, setFormActivated] = useState(true);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [savingUser, setSavingUser] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -47,6 +59,8 @@ export default function AdminUsersPage() {
   const handleToggleStatus = async (id: number, currentStatus: string) => {
     if (busyUserId === id) return;
     const newStatus = currentStatus === "ACTIVE" ? "BANNED" : "ACTIVE";
+    const actionLabel = newStatus === "BANNED" ? "khóa" : "mở khóa";
+    if (!confirm(`Bạn có chắc chắn muốn ${actionLabel} tài khoản này?`)) return;
     setBusyUserId(id);
     try {
       await api.put(`/services/uaa/api/users/${id}/status?status=${newStatus}`);
@@ -56,6 +70,65 @@ export default function AdminUsersPage() {
       toast.error(getErrorMessage(err));
     } finally {
       setBusyUserId(null);
+    }
+  };
+
+  const openCreateUserModal = () => {
+    setEditingUser(null);
+    setFormLogin("");
+    setFormEmail("");
+    setFormFirstName("");
+    setFormLastName("");
+    setFormRole("ROLE_USER");
+    setFormActivated(true);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const openEditUserModal = (u: any) => {
+    setEditingUser(u);
+    setFormLogin(u.login || "");
+    setFormEmail(u.email || "");
+    setFormFirstName(u.firstName || "");
+    setFormLastName(u.lastName || "");
+    setFormRole(u.role === "ADMIN" ? "ROLE_ADMIN" : "ROLE_USER");
+    setFormActivated(u.status !== "BANNED" && u.activated !== false);
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const handleSaveUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!formLogin.trim() || !formEmail.trim()) {
+      setFormError("Vui lòng nhập tên đăng nhập và email.");
+      return;
+    }
+    setSavingUser(true);
+    try {
+      const payload: Record<string, any> = {
+        login: formLogin.trim(),
+        email: formEmail.trim(),
+        firstName: formFirstName.trim(),
+        lastName: formLastName.trim(),
+        activated: formActivated,
+        langKey: "vi",
+        authorities: [formRole],
+      };
+      if (editingUser) {
+        payload.id = editingUser.id;
+        await api.put("/services/uaa/api/users", payload);
+        toast.success("Đã cập nhật thông tin người dùng!");
+      } else {
+        await api.post("/services/uaa/api/users", payload);
+        toast.success("Đã tạo tài khoản người dùng mới!");
+      }
+      setModalOpen(false);
+      fetchUsers();
+    } catch (err: any) {
+      setFormError(getErrorMessage(err));
+    } finally {
+      setSavingUser(false);
     }
   };
 
@@ -88,9 +161,19 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-black text-slate-900 tracking-tight">Quản lý Học viên & Tài khoản</h1>
-        <p className="text-sm text-slate-600 mt-1">Danh sách người dùng, phân quyền và khóa/mở tài khoản.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">Quản lý Học viên & Tài khoản</h1>
+          <p className="text-sm text-slate-600 mt-1">Danh sách người dùng, phân quyền và khóa/mở tài khoản.</p>
+        </div>
+        <button
+          type="button"
+          onClick={openCreateUserModal}
+          className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition-colors self-start sm:self-auto"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Thêm người dùng</span>
+        </button>
       </div>
 
       <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
@@ -181,9 +264,20 @@ export default function AdminUsersPage() {
                               href={`/admin/users/${u.id}`}
                               className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                               title="Xem chi tiết người dùng"
+                              aria-label="Xem chi tiết người dùng"
                             >
                               <Eye className="w-3.5 h-3.5" />
                             </Link>
+                            <button
+                              type="button"
+                              disabled={busyUserId === u.id}
+                              onClick={() => openEditUserModal(u)}
+                              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                              title="Chỉnh sửa người dùng"
+                              aria-label="Chỉnh sửa người dùng"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
                             <button
                               disabled={isAdminUser || busyUserId === u.id}
                               onClick={() => handleToggleStatus(u.id, u.status)}
@@ -213,6 +307,125 @@ export default function AdminUsersPage() {
                 ))}
               </tbody>
           </table>
+        </div>
+      )}
+
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-user-modal-title"
+        >
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-xl space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 id="admin-user-modal-title" className="font-bold text-base text-slate-900">
+                {editingUser ? "Chỉnh sửa tài khoản" : "Tạo người dùng mới"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Đóng hộp thoại"
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveUser} className="space-y-4 text-xs" noValidate>
+              {formError && (
+                <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                  <span>{formError}</span>
+                </div>
+              )}
+              <div className="space-y-1">
+                <label htmlFor="u-login" className="font-semibold text-slate-700">Tên đăng nhập (login):</label>
+                <input
+                  id="u-login"
+                  type="text"
+                  disabled={!!editingUser}
+                  value={formLogin}
+                  onChange={(e) => setFormLogin(e.target.value)}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl disabled:opacity-60"
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="u-email" className="font-semibold text-slate-700">Email:</label>
+                <input
+                  id="u-email"
+                  type="email"
+                  value={formEmail}
+                  onChange={(e) => setFormEmail(e.target.value)}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="u-first" className="font-semibold text-slate-700">Họ:</label>
+                  <input
+                    id="u-first"
+                    type="text"
+                    value={formFirstName}
+                    onChange={(e) => setFormFirstName(e.target.value)}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="u-last" className="font-semibold text-slate-700">Tên:</label>
+                  <input
+                    id="u-last"
+                    type="text"
+                    value={formLastName}
+                    onChange={(e) => setFormLastName(e.target.value)}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="u-role" className="font-semibold text-slate-700">Vai trò:</label>
+                  <select
+                    id="u-role"
+                    value={formRole}
+                    onChange={(e) => setFormRole(e.target.value as "ROLE_USER" | "ROLE_ADMIN")}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                  >
+                    <option value="ROLE_USER">Học viên (USER)</option>
+                    <option value="ROLE_ADMIN">Quản trị viên (ADMIN)</option>
+                  </select>
+                </div>
+                <div className="space-y-1 flex flex-col justify-end pb-2">
+                  <label className="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formActivated}
+                      onChange={(e) => setFormActivated(e.target.checked)}
+                      className="rounded border-slate-300 text-indigo-600"
+                    />
+                    <span>Đang kích hoạt</span>
+                  </label>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl font-semibold hover:bg-slate-50"
+                >
+                  Hủy bỏ
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingUser}
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-bold rounded-xl"
+                >
+                  {savingUser ? "Đang lưu..." : editingUser ? "Lưu thay đổi" : "Tạo người dùng"}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

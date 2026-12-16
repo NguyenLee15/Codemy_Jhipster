@@ -109,8 +109,16 @@ public class CreateOrderUseCase {
 
     @Transactional(readOnly = true)
     public Page<OrderDTO> findMyOrders(Pageable pageable) {
+        return findMyOrders(null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<OrderDTO> findMyOrders(OrderStatus status, Pageable pageable) {
         UserBasicInfo user = resolveCurrentUser();
-        return orderRepository.findAllByUserIdOrderByCreatedDateDesc(user.getId(), pageable).map(orderDtoMapper::toDto);
+        Page<Order> page = status != null
+            ? orderRepository.findAllByUserIdAndStatusOrderByCreatedDateDesc(user.getId(), status, pageable)
+            : orderRepository.findAllByUserIdOrderByCreatedDateDesc(user.getId(), pageable);
+        return page.map(orderDtoMapper::toDto);
     }
 
     @Transactional(readOnly = true)

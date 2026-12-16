@@ -1,5 +1,6 @@
 package com.codemy.course.module.course.service;
 
+import com.codemy.course.module.course.domain.enumeration.CourseLevel;
 import com.codemy.course.module.course.service.dto.CourseDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -20,6 +21,18 @@ public interface CourseService {
      * Lấy danh sách các khóa học đã xuất bản có phân trang.
      */
     Page<CourseDTO> findPublished(Pageable pageable);
+
+    /**
+     * Tìm kiếm & lọc danh sách khóa học đã xuất bản có phân trang.
+     */
+    Page<CourseDTO> findPublished(
+        String keyword,
+        Long categoryId,
+        String categorySlug,
+        CourseLevel level,
+        Boolean free,
+        Pageable pageable
+    );
 
     /**
      * Lấy danh sách tất cả khóa học (bao gồm DRAFT/ARCHIVED) cho quản trị viên.

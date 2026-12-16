@@ -1,6 +1,7 @@
 package com.codemy.course.module.course.repository;
 
 import com.codemy.course.module.course.domain.Course;
+import com.codemy.course.module.course.domain.enumeration.CourseLevel;
 import com.codemy.course.module.course.domain.enumeration.CourseStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +30,30 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
      */
     @EntityGraph(attributePaths = "category")
     Page<Course> findAllByStatus(CourseStatus status, Pageable pageable);
+
+    /**
+     * Tìm kiếm và lọc khóa học đã xuất bản theo từ khóa, danh mục, cấp độ và học phí.
+     */
+    @EntityGraph(attributePaths = "category")
+    @Query(
+        "SELECT c FROM Course c "
+        + "WHERE c.status = :status "
+        + "AND (:keyword IS NULL OR LOWER(c.title) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+        + "OR LOWER(COALESCE(c.subtitle, '')) LIKE LOWER(CONCAT('%', :keyword, '%'))) "
+        + "AND (:categoryId IS NULL OR c.category.id = :categoryId) "
+        + "AND (:categorySlug IS NULL OR LOWER(c.category.slug) = LOWER(:categorySlug)) "
+        + "AND (:level IS NULL OR c.level = :level) "
+        + "AND (:free IS NULL OR (:free = true AND c.price = 0) OR (:free = false AND c.price > 0))"
+    )
+    Page<Course> searchPublished(
+        @Param("status") CourseStatus status,
+        @Param("keyword") String keyword,
+        @Param("categoryId") Long categoryId,
+        @Param("categorySlug") String categorySlug,
+        @Param("level") CourseLevel level,
+        @Param("free") Boolean free,
+        Pageable pageable
+    );
 
     /**
      * Lấy chi tiết khóa học theo ID (kèm thông tin danh mục).
