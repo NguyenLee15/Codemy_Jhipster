@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { formatVND } from "@/lib/utils";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { toast } from "sonner";
 
 interface PromotionItem {
@@ -190,21 +191,36 @@ export default function AdminPromotionsPage() {
     }
   };
 
-  const handleCancelPromotion = async (id: number, courseTitle: string) => {
-    if (busyPromotionId === id) return;
-    if (!confirm(`Bạn có chắc chắn muốn dừng sớm đợt khuyến mãi cho khóa "${courseTitle}"?`)) return;
+  const [confirmState, setConfirmState] = useState<{
+    open: boolean;
+    title: string;
+    description: string;
+    confirmLabel: string;
+    action: (() => Promise<void>) | null;
+  }>({ open: false, title: "", description: "", confirmLabel: "Xác nhận", action: null });
 
-    setBusyPromotionId(id);
-    try {
-      await api.put(`/services/course/api/promotions/${id}/cancel`);
-      toast.success("Đã kết thúc chiến dịch khuyến mãi!");
-      await fetchData();
-    } catch (err: any) {
-      toast.error(getErrorMessage(err));
-      await fetchData();
-    } finally {
-      setBusyPromotionId(null);
-    }
+  const handleCancelPromotion = (id: number, courseTitle: string) => {
+    if (busyPromotionId === id) return;
+    setConfirmState({
+      open: true,
+      title: "Dừng sớm khuyến mãi?",
+      description: `Bạn có chắc chắn muốn dừng sớm đợt khuyến mãi cho khóa "${courseTitle}"?`,
+      confirmLabel: "Dừng sớm",
+      action: async () => {
+        setBusyPromotionId(id);
+        try {
+          await api.put(`/services/course/api/promotions/${id}/cancel`);
+          toast.success("Đã kết thúc chiến dịch khuyến mãi!");
+          setConfirmState((prev) => ({ ...prev, open: false }));
+          await fetchData();
+        } catch (err: any) {
+          toast.error(getErrorMessage(err));
+          await fetchData();
+        } finally {
+          setBusyPromotionId(null);
+        }
+      },
+    });
   };
 
   const handleActivatePromotion = async (id: number, courseTitle: string) => {
@@ -237,21 +253,28 @@ export default function AdminPromotionsPage() {
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = (id: number) => {
     if (busyPromotionId === id) return;
-    if (!confirm("Bạn có chắc chắn muốn xóa bản ghi khuyến mãi này?")) return;
-
-    setBusyPromotionId(id);
-    try {
-      await api.delete(`/services/course/api/promotions/${id}`);
-      toast.success("Đã xóa bản ghi khuyến mãi!");
-      await fetchData();
-    } catch (err: any) {
-      toast.error(getErrorMessage(err));
-      await fetchData();
-    } finally {
-      setBusyPromotionId(null);
-    }
+    setConfirmState({
+      open: true,
+      title: "Xóa khuyến mãi?",
+      description: "Bạn có chắc chắn muốn xóa bản ghi khuyến mãi này?",
+      confirmLabel: "Xóa khuyến mãi",
+      action: async () => {
+        setBusyPromotionId(id);
+        try {
+          await api.delete(`/services/course/api/promotions/${id}`);
+          toast.success("Đã xóa bản ghi khuyến mãi!");
+          setConfirmState((prev) => ({ ...prev, open: false }));
+          await fetchData();
+        } catch (err: any) {
+          toast.error(getErrorMessage(err));
+          await fetchData();
+        } finally {
+          setBusyPromotionId(null);
+        }
+      },
+    });
   };
 
   const formatDateTime = (isoString?: string | null) => {
@@ -650,6 +673,17 @@ export default function AdminPromotionsPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={confirmState.open}
+        title={confirmState.title}
+        description={confirmState.description}
+        confirmLabel={confirmState.confirmLabel}
+        loading={busyPromotionId !== null}
+        onConfirm={() => {
+          if (confirmState.action) void confirmState.action();
+        }}
+        onClose={() => setConfirmState((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { GraduationCap, Plus, Ban, X, AlertCircle } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { toast } from "sonner";
 
 interface EnrollmentItem {
@@ -14,8 +15,23 @@ interface EnrollmentItem {
   enrolledAt: string;
 }
 
+interface UserOption {
+  id: number;
+  login?: string;
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+interface CourseOption {
+  id: number;
+  title: string;
+}
+
 export default function AdminEnrollmentsPage() {
   const [enrollments, setEnrollments] = useState<EnrollmentItem[]>([]);
+  const [users, setUsers] = useState<UserOption[]>([]);
+  const [courses, setCourses] = useState<CourseOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [totalItems, setTotalItems] = useState(0);
@@ -27,6 +43,11 @@ export default function AdminEnrollmentsPage() {
   const [courseId, setCourseId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [confirmState, setConfirmState] = useState<{ open: boolean; targetId: number | null }>({
+    open: false,
+    targetId: null,
+  });
 
   const fetchEnrollments = useCallback(async (pageIndex = page) => {
     setLoading(true);
@@ -49,6 +70,20 @@ export default function AdminEnrollmentsPage() {
   }, [page, fetchEnrollments]);
 
   useEffect(() => {
+    Promise.all([
+      api.get("/services/uaa/api/users?page=0&size=100").catch(() => ({ data: [] })),
+      api.get("/services/course/api/courses/admin?page=0&size=100").catch(() => ({ data: [] })),
+    ]).then(([uRes, cRes]) => {
+      const uList = Array.isArray(uRes.data) ? uRes.data : (uRes.data?.content || []);
+      const cList = Array.isArray(cRes.data) ? cRes.data : (cRes.data?.content || []);
+      setUsers(uList);
+      setCourses(cList);
+      if (uList[0]?.id) setUserId(String(uList[0].id));
+      if (cList[0]?.id) setCourseId(String(cList[0].id));
+    });
+  }, []);
+
+  useEffect(() => {
     if (!modalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setModalOpen(false);
@@ -61,7 +96,7 @@ export default function AdminEnrollmentsPage() {
     e.preventDefault();
     setFormError(null);
     if (!userId.trim() || !courseId.trim()) {
-      setFormError("Vui lòng nhập ID người dùng và ID khóa học.");
+      setFormError("Vui lòng chọn học viên và khóa học.");
       return;
     }
     setSubmitting(true);
@@ -69,8 +104,6 @@ export default function AdminEnrollmentsPage() {
       await api.post(`/services/course/api/enrollments/admin?userId=${encodeURIComponent(userId.trim())}&courseId=${encodeURIComponent(courseId.trim())}`);
       toast.success("Đã cấp quyền học thành công!");
       setModalOpen(false);
-      setUserId("");
-      setCourseId("");
       void fetchEnrollments(0);
     } catch (err) {
       setFormError(getErrorMessage(err));
@@ -79,12 +112,14 @@ export default function AdminEnrollmentsPage() {
     }
   };
 
-  const handleRevoke = async (id: number) => {
-    if (!confirm("Bạn có chắc chắn muốn thu hồi quyền học của lượt ghi danh này?")) return;
+  const handleConfirmRevoke = async () => {
+    if (!confirmState.targetId) return;
+    const id = confirmState.targetId;
     setBusyId(id);
     try {
       await api.put(`/services/course/api/enrollments/${id}/revoke`);
       toast.success("Đã thu hồi quyền học!");
+      setConfirmState({ open: false, targetId: null });
       await fetchEnrollments(page);
     } catch (err) {
       toast.error(getErrorMessage(err));
@@ -171,7 +206,7 @@ export default function AdminEnrollmentsPage() {
                           <button
                             type="button"
                             disabled={busyId === item.id}
-                            onClick={() => handleRevoke(item.id)}
+                            onClick={() => setConfirmState({ open: true, targetId: item.id })}
                             aria-label={`Thu hồi quyền học #${item.id}`}
                             className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg disabled:opacity-50"
                           >
@@ -244,28 +279,63 @@ export default function AdminEnrollmentsPage() {
                 </div>
               )}
               <div className="space-y-1">
-                <label htmlFor="enroll-user-id" className="font-semibold text-slate-700">User ID:</label>
-                <input
-                  id="enroll-user-id"
-                  type="number"
-                  min={1}
-                  value={userId}
-                  onChange={(e) => setUserId(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                  required
-                />
+                <label htmlFor="enroll-user-id" className="font-semibold text-slate-700">Chọn học viên:</label>
+                {users.length > 0 ? (
+                  <select
+                    id="enroll-user-id"
+                    value={userId}
+                    onChange={(e) => setUserId(e.target.value)}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                    required
+                  >
+                    {users.map((u) => {
+                      const fullName = [u.firstName, u.lastName].filter(Boolean).join(" ").trim();
+                      return (
+                        <option key={u.id} value={u.id}>
+                          {fullName ? `${fullName} (${u.email || u.login})` : (u.email || u.login || `User #${u.id}`)}
+                        </option>
+                      );
+                    })}
+                  </select>
+                ) : (
+                  <input
+                    id="enroll-user-id"
+                    type="number"
+                    min={1}
+                    value={userId}
+                    onChange={(e) => setUserId(e.target.value)}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                    required
+                  />
+                )}
               </div>
               <div className="space-y-1">
-                <label htmlFor="enroll-course-id" className="font-semibold text-slate-700">Course ID:</label>
-                <input
-                  id="enroll-course-id"
-                  type="number"
-                  min={1}
-                  value={courseId}
-                  onChange={(e) => setCourseId(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                  required
-                />
+                <label htmlFor="enroll-course-id" className="font-semibold text-slate-700">Chọn khóa học:</label>
+                {courses.length > 0 ? (
+                  <select
+                    id="enroll-course-id"
+                    value={courseId}
+                    onChange={(e) => setCourseId(e.target.value)}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                    required
+                  >
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id="enroll-course-id"
+                    type="number"
+                    min={1}
+                    value={courseId}
+                    onChange={(e) => setCourseId(e.target.value)}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                    required
+                  />
+                )}
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
@@ -287,6 +357,16 @@ export default function AdminEnrollmentsPage() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmState.open}
+        title="Thu hồi quyền học?"
+        description="Học viên sẽ không thể tiếp tục truy cập nội dung khóa học này cho đến khi được cấp quyền lại."
+        confirmLabel="Thu hồi quyền"
+        loading={busyId !== null}
+        onConfirm={handleConfirmRevoke}
+        onClose={() => setConfirmState({ open: false, targetId: null })}
+      />
     </div>
   );
 }

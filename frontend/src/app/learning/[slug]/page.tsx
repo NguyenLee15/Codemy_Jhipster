@@ -13,6 +13,8 @@ import {
   Video,
   AlertCircle,
   ChevronRight,
+  ChevronLeft,
+  Award,
   Lock,
   Paperclip,
   StickyNote,
@@ -233,6 +235,7 @@ export default function LearningPlayerPage() {
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
   const [videoError, setVideoError] = useState(false);
+  const [autoNext, setAutoNext] = useState(true);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const savedPositionsRef = useRef(new Map<number, number>());
@@ -576,6 +579,18 @@ export default function LearningPlayerPage() {
     }
   };
 
+  const handlePrevLesson = () => {
+    if (!data || !activeLesson) return;
+    const flatLessons: LearningLesson[] = [];
+    data.sections.forEach(s => s.lessons.forEach(l => flatLessons.push(l)));
+    const currentIndex = flatLessons.findIndex(l => l.lessonId === activeLesson.lessonId);
+    if (currentIndex > 0) {
+      const prevL = flatLessons[currentIndex - 1];
+      setActiveLesson(prevL);
+      toast.info(`Quay lại: ${prevL.title}`);
+    }
+  };
+
   // Chuyển sang bài học tiếp theo trong lộ trình (Chuẩn theo Codemy.html)
   const handleNextLesson = async () => {
     if (!data || !activeLesson) return;
@@ -730,8 +745,10 @@ export default function LearningPlayerPage() {
                     }}
                     onTimeUpdate={handleTimeUpdate}
                     onEnded={() => {
-                      if (activeLesson && !activeLesson.completed) {
-                        toggleComplete(activeLesson);
+                      if (autoNext) {
+                        void handleNextLesson();
+                      } else if (activeLesson && !activeLesson.completed) {
+                        void toggleComplete(activeLesson);
                       }
                     }}
                     className="w-full h-full object-contain"
@@ -760,6 +777,29 @@ export default function LearningPlayerPage() {
               {activeLesson && (
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
+                    type="button"
+                    onClick={() => setAutoNext((v) => !v)}
+                    aria-pressed={autoNext}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl font-semibold text-xs border transition-all ${
+                      autoNext
+                        ? "bg-indigo-950/70 text-indigo-300 border-indigo-500/40"
+                        : "bg-slate-800 text-slate-400 border-slate-700"
+                    }`}
+                  >
+                    <span>Tự chuyển bài: {autoNext ? "Bật" : "Tắt"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handlePrevLesson}
+                    className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl font-semibold text-xs bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition-all"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Bài trước</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => toggleComplete(activeLesson)}
                     disabled={togglingLessonId === activeLesson.lessonId}
                     className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs transition-all disabled:opacity-60 disabled:cursor-not-allowed ${
@@ -788,6 +828,13 @@ export default function LearningPlayerPage() {
                 </div>
               )}
             </div>
+
+            {data.progressPercent >= 100 && (
+              <div className="p-3.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs flex items-center gap-2.5">
+                <Award className="w-5 h-5 text-emerald-400 shrink-0" />
+                <span>Chúc mừng! Bạn đã hoàn thành 100% nội dung khóa học này.</span>
+              </div>
+            )}
 
             {/* Tabs for Overview, Resources, Notes & Review */}
             <div className="pt-4 border-t border-gray-800 flex flex-wrap gap-4" role="tablist">
@@ -1048,18 +1095,16 @@ export default function LearningPlayerPage() {
                         return (
                           <div
                             key={lesson.lessonId}
-                            onClick={() => setActiveLesson(lesson)}
-                            className={`p-3 pl-5 flex items-start gap-3 text-xs cursor-pointer transition-colors ${
+                            className={`p-3 pl-5 flex items-start gap-3 text-xs transition-colors ${
                               isCurrent
                                 ? "bg-indigo-950/70 border-l-4 border-indigo-500 text-white font-medium"
                                 : "hover:bg-slate-800/50 text-gray-300"
                             }`}
                           >
                             <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleComplete(lesson);
-                              }}
+                              type="button"
+                              aria-label={lesson.completed ? `Bỏ đánh dấu hoàn thành ${lesson.title}` : `Đánh dấu hoàn thành ${lesson.title}`}
+                              onClick={() => toggleComplete(lesson)}
                               className="mt-0.5 text-gray-400 hover:text-emerald-400 transition-colors flex-shrink-0"
                             >
                               {lesson.completed ? (
@@ -1069,7 +1114,11 @@ export default function LearningPlayerPage() {
                               )}
                             </button>
 
-                            <div className="flex-1 space-y-1">
+                            <button
+                              type="button"
+                              onClick={() => setActiveLesson(lesson)}
+                              className="flex-1 text-left space-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded"
+                            >
                               <p className={`line-clamp-2 ${isCurrent ? "font-bold text-indigo-300" : ""}`}>
                                 {lesson.title}
                               </p>
@@ -1081,7 +1130,7 @@ export default function LearningPlayerPage() {
                                   </span>
                                 )}
                               </div>
-                            </div>
+                            </button>
                           </div>
                         );
                       })}

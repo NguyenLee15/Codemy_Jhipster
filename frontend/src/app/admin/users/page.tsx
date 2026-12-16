@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Shield, Ban, CheckCircle, Trash2, Search, Eye, Plus, Edit3, X, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { api, getErrorMessage } from "@/lib/api";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { toast } from "sonner";
 
 export default function AdminUsersPage() {
@@ -24,6 +25,13 @@ export default function AdminUsersPage() {
   const [formActivated, setFormActivated] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [savingUser, setSavingUser] = useState(false);
+  const [confirmState, setConfirmState] = useState<{
+    open: boolean;
+    title: string;
+    description: string;
+    confirmLabel: string;
+    action: (() => Promise<void>) | null;
+  }>({ open: false, title: "", description: "", confirmLabel: "Xác nhận", action: null });
 
   const fetchUsers = useCallback(async () => {
     try {
@@ -65,21 +73,29 @@ export default function AdminUsersPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [modalOpen]);
 
-  const handleToggleStatus = async (id: number, currentStatus: string) => {
+  const handleToggleStatus = (id: number, currentStatus: string) => {
     if (busyUserId === id) return;
     const newStatus = currentStatus === "ACTIVE" ? "BANNED" : "ACTIVE";
     const actionLabel = newStatus === "BANNED" ? "khóa" : "mở khóa";
-    if (!confirm(`Bạn có chắc chắn muốn ${actionLabel} tài khoản này?`)) return;
-    setBusyUserId(id);
-    try {
-      await api.put(`/services/uaa/api/users/${id}/status?status=${newStatus}`);
-      toast.success(`Đã cập nhật trạng thái người dùng thành ${newStatus}!`);
-      fetchUsers();
-    } catch (err: any) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setBusyUserId(null);
-    }
+    setConfirmState({
+      open: true,
+      title: `${newStatus === "BANNED" ? "Khóa" : "Mở khóa"} tài khoản?`,
+      description: `Bạn có chắc chắn muốn ${actionLabel} tài khoản này?`,
+      confirmLabel: newStatus === "BANNED" ? "Khóa tài khoản" : "Mở khóa",
+      action: async () => {
+        setBusyUserId(id);
+        try {
+          await api.put(`/services/uaa/api/users/${id}/status?status=${newStatus}`);
+          toast.success(`Đã cập nhật trạng thái người dùng thành ${newStatus}!`);
+          setConfirmState((prev) => ({ ...prev, open: false }));
+          fetchUsers();
+        } catch (err: any) {
+          toast.error(getErrorMessage(err));
+        } finally {
+          setBusyUserId(null);
+        }
+      },
+    });
   };
 
   const openCreateUserModal = () => {
@@ -141,20 +157,27 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleDelete = async (id: number, email: string) => {
+  const handleDelete = (id: number, email: string) => {
     if (busyUserId === id) return;
-    if (!confirm(`Bạn có chắc chắn muốn xóa tài khoản "${email}"?`)) return;
-
-    setBusyUserId(id);
-    try {
-      await api.delete(`/services/uaa/api/users/${id}`);
-      toast.success("Đã xóa người dùng!");
-      fetchUsers();
-    } catch (err: any) {
-      toast.error(getErrorMessage(err));
-    } finally {
-      setBusyUserId(null);
-    }
+    setConfirmState({
+      open: true,
+      title: "Xóa tài khoản?",
+      description: `Bạn có chắc chắn muốn xóa tài khoản "${email}"?`,
+      confirmLabel: "Xóa tài khoản",
+      action: async () => {
+        setBusyUserId(id);
+        try {
+          await api.delete(`/services/uaa/api/users/${id}`);
+          toast.success("Đã xóa người dùng!");
+          setConfirmState((prev) => ({ ...prev, open: false }));
+          fetchUsers();
+        } catch (err: any) {
+          toast.error(getErrorMessage(err));
+        } finally {
+          setBusyUserId(null);
+        }
+      },
+    });
   };
 
   const filteredUsers = users.filter((u) => {
@@ -438,6 +461,17 @@ export default function AdminUsersPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={confirmState.open}
+        title={confirmState.title}
+        description={confirmState.description}
+        confirmLabel={confirmState.confirmLabel}
+        loading={busyUserId !== null}
+        onConfirm={() => {
+          if (confirmState.action) void confirmState.action();
+        }}
+        onClose={() => setConfirmState((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

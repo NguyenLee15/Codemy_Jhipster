@@ -17,6 +17,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { Course, CourseCard } from "@/components/course/CourseCard";
 
 const containerVariants: Variants = {
@@ -46,7 +47,9 @@ interface CategoryItem {
 }
 
 export default function HomePage() {
+  const { user } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
+  const [myEnrollments, setMyEnrollments] = useState<any[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [totalCourses, setTotalCourses] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -78,6 +81,19 @@ export default function HomePage() {
   useEffect(() => {
     void fetchHomeData();
   }, [fetchHomeData]);
+
+  useEffect(() => {
+    if (!user) {
+      setMyEnrollments([]);
+      return;
+    }
+    api.get("/services/course/api/enrollments/my?page=0&size=3")
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : (res.data?.content || []);
+        setMyEnrollments(list.filter((e: any) => e?.status !== "CANCELLED"));
+      })
+      .catch(() => setMyEnrollments([]));
+  }, [user]);
 
   const filteredCourses = courses.filter((c) => {
     if (activeTab === "ALL") return true;
@@ -205,6 +221,45 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Continue Learning Strip for Logged-in Users */}
+      {user && myEnrollments.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-indigo-50/70 border border-indigo-200/80 rounded-3xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-black text-slate-900">Tiếp tục học</h2>
+              <Link href="/my-courses" className="text-xs font-bold text-indigo-600 hover:text-indigo-800">
+                Xem tất cả &rarr;
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {myEnrollments.map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/learning/${item.courseSlug || item.courseId}`}
+                  className="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-indigo-300 shadow-sm transition-all flex flex-col justify-between gap-3"
+                >
+                  <p className="text-xs font-bold text-slate-900 line-clamp-2">
+                    {item.courseTitle || `Khóa học #${item.courseId}`}
+                  </p>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] text-slate-500">
+                      <span>Tiến độ</span>
+                      <span className="font-bold text-indigo-600 tabular-nums">{item.progressPercent ?? 0}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-indigo-600 rounded-full"
+                        style={{ width: `${Math.min(100, Math.max(0, item.progressPercent ?? 0))}%` }}
+                      />
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Featured Courses Section */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

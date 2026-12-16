@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Plus, Trash2, X, Check, AlertCircle, Pencil, FolderPlus, FolderTree, Folder, RefreshCw } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { toast } from "sonner";
 
 interface CategoryItem {
@@ -162,15 +163,28 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  const handleDelete = async (id: number, catName: string) => {
-    if (!confirm(`Bạn có chắc chắn muốn xóa danh mục "${catName}"?`)) return;
+  const [confirmDelete, setConfirmDelete] = useState<{ open: boolean; id: number | null; name: string; loading: boolean }>({
+    open: false,
+    id: null,
+    name: "",
+    loading: false,
+  });
 
+  const handleDelete = (id: number, catName: string) => {
+    setConfirmDelete({ open: true, id, name: catName, loading: false });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!confirmDelete.id) return;
+    setConfirmDelete((prev) => ({ ...prev, loading: true }));
     try {
-      await api.delete(`/services/course/api/categories/${id}`);
+      await api.delete(`/services/course/api/categories/${confirmDelete.id}`);
       toast.success("Đã xóa danh mục!");
+      setConfirmDelete({ open: false, id: null, name: "", loading: false });
       fetchCategories();
     } catch (err: any) {
       toast.error(getErrorMessage(err));
+      setConfirmDelete((prev) => ({ ...prev, loading: false }));
     }
   };
 
@@ -461,6 +475,15 @@ export default function AdminCategoriesPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={confirmDelete.open}
+        title="Xóa danh mục?"
+        description={`Bạn có chắc chắn muốn xóa danh mục "${confirmDelete.name}"?`}
+        confirmLabel="Xóa danh mục"
+        loading={confirmDelete.loading}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setConfirmDelete((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

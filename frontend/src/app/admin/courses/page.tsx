@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, Trash2, BookOpen, ExternalLink, X, AlertCircle, Check, Pencil, RefreshCw } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { formatVND } from "@/lib/utils";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { toast } from "sonner";
 
 export default function AdminCoursesPage() {
@@ -27,6 +28,12 @@ export default function AdminCoursesPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [versionConflict, setVersionConflict] = useState(false);
   const [reloadingLatest, setReloadingLatest] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<{ open: boolean; id: number | null; title: string; loading: boolean }>({
+    open: false,
+    id: null,
+    title: "",
+    loading: false,
+  });
 
   const fetchCourses = async () => {
     try {
@@ -159,15 +166,21 @@ export default function AdminCoursesPage() {
     }
   };
 
-  const handleDelete = async (id: number, courseTitle: string) => {
-    if (!confirm(`Bạn có chắc chắn muốn xóa khóa học "${courseTitle}"?`)) return;
+  const handleDelete = (id: number, courseTitle: string) => {
+    setConfirmDelete({ open: true, id, title: courseTitle, loading: false });
+  };
 
+  const handleConfirmDelete = async () => {
+    if (!confirmDelete.id) return;
+    setConfirmDelete((prev) => ({ ...prev, loading: true }));
     try {
-      await api.delete(`/services/course/api/courses/${id}`);
+      await api.delete(`/services/course/api/courses/${confirmDelete.id}`);
       toast.success("Đã xóa khóa học!");
+      setConfirmDelete({ open: false, id: null, title: "", loading: false });
       fetchCourses();
     } catch (err: any) {
       toast.error(getErrorMessage(err));
+      setConfirmDelete((prev) => ({ ...prev, loading: false }));
     }
   };
 
@@ -454,6 +467,15 @@ export default function AdminCoursesPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={confirmDelete.open}
+        title="Xóa khóa học?"
+        description={`Bạn có chắc chắn muốn xóa khóa học "${confirmDelete.title}"?`}
+        confirmLabel="Xóa khóa học"
+        loading={confirmDelete.loading}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setConfirmDelete((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

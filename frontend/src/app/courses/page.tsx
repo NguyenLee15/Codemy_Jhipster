@@ -8,7 +8,8 @@ import {
   ChevronRight, 
   SlidersHorizontal,
   X,
-  AlertCircle
+  AlertCircle,
+  Search
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { Course, CourseCard } from "@/components/course/CourseCard";
@@ -353,26 +354,32 @@ function CoursesContent() {
         <main className="lg:col-span-9 space-y-6">
           
           {/* Top Filter Status & Sort Toolbar */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2 min-h-[32px]">
-              {keyword ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  Từ khóa: &ldquo;{keyword}&rdquo;
-                  <button
-                    onClick={() => {
-                      setKeyword("");
-                      setPage(0);
-                    }}
-                    className="text-indigo-500 hover:text-indigo-800 p-0.5"
-                    aria-label="Xóa từ khóa"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-              ) : (
-                <span className="text-xs text-slate-500 font-medium">
-                  Hiển thị danh sách khóa học
-                </span>
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                aria-label="Tìm kiếm khóa học"
+                placeholder="Tìm kiếm khóa học theo tên hoặc nội dung..."
+                value={keyword}
+                onChange={(e) => {
+                  setKeyword(e.target.value);
+                  setPage(0);
+                }}
+                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200/80 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              />
+              {keyword && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setKeyword("");
+                    setPage(0);
+                  }}
+                  className="text-slate-400 hover:text-slate-700 p-0.5 absolute right-2.5 top-1/2 -translate-y-1/2"
+                  aria-label="Xóa từ khóa"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
               )}
             </div>
 

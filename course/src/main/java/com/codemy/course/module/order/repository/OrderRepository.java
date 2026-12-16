@@ -21,10 +21,6 @@ import java.util.Optional;
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
-    @Override
-    @EntityGraph(attributePaths = "items")
-    Page<Order> findAll(Pageable pageable);
-
     @EntityGraph(attributePaths = "items")
     Optional<Order> findOneWithItemsByOrderCode(String orderCode);
 
@@ -39,10 +35,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @EntityGraph(attributePaths = "items")
     Optional<Order> findOneWithItemsById(Long id);
 
-    @EntityGraph(attributePaths = "items")
     Page<Order> findAllByUserIdOrderByCreatedDateDesc(Long userId, Pageable pageable);
 
-    @EntityGraph(attributePaths = "items")
     Page<Order> findAllByUserIdAndStatusOrderByCreatedDateDesc(Long userId, OrderStatus status, Pageable pageable);
 
     List<Order> findAllByStatusAndExpiredAtBefore(OrderStatus status, Instant now, Pageable pageable);

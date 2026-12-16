@@ -19,6 +19,7 @@ import {
 import { api, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatVND } from "@/lib/utils";
+import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { toast } from "sonner";
 
 interface OrderItem {
@@ -47,6 +48,7 @@ export default function MyOrdersPage() {
   const [page, setPage] = useState(0);
   const [totalItems, setTotalItems] = useState(0);
   const [cancellingCode, setCancellingCode] = useState<string | null>(null);
+  const [confirmCancelCode, setConfirmCancelCode] = useState<string | null>(null);
   const pageSize = 10;
 
   const fetchOrders = useCallback(async (pageIndex = page, filterStatus = statusFilter, signal?: AbortSignal) => {
@@ -92,13 +94,15 @@ export default function MyOrdersPage() {
     }
   }, [user, isLoading, router, page, statusFilter, fetchOrders]);
 
-  const handleCancelOrder = async (orderCode: string) => {
-    if (!confirm(`Bạn có chắc chắn muốn hủy đơn hàng #${orderCode}?`)) return;
+  const handleConfirmCancelOrder = async () => {
+    if (!confirmCancelCode) return;
+    const orderCode = confirmCancelCode;
     setCancellingCode(orderCode);
     try {
       await api.put(`/services/course/api/orders/${orderCode}/cancel`);
       toast.success(`Đã hủy đơn hàng #${orderCode}.`);
-      await fetchOrders(page);
+      setConfirmCancelCode(null);
+      await fetchOrders(page, statusFilter);
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -296,7 +300,7 @@ export default function MyOrdersPage() {
                     <button
                       type="button"
                       disabled={cancellingCode === order.orderCode}
-                      onClick={() => handleCancelOrder(order.orderCode)}
+                      onClick={() => setConfirmCancelCode(order.orderCode)}
                       className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold rounded-xl text-xs disabled:opacity-50 transition-colors"
                     >
                       <XCircle className="w-3.5 h-3.5" />
@@ -372,6 +376,15 @@ export default function MyOrdersPage() {
         <span>Giao dịch thanh toán được bảo vệ bởi chuẩn mã hóa Spring Security & PayOS VietQR.</span>
       </div>
 
+      <ConfirmModal
+        open={confirmCancelCode !== null}
+        title="Hủy đơn hàng?"
+        description={`Bạn có chắc chắn muốn hủy đơn hàng #${confirmCancelCode}?`}
+        confirmLabel="Xác nhận hủy"
+        loading={cancellingCode !== null}
+        onConfirm={handleConfirmCancelOrder}
+        onClose={() => setConfirmCancelCode(null)}
+      />
     </div>
   );
 }
