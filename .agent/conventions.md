@@ -15,9 +15,9 @@
 - Primary Key khai báo inline trong `<createTable>`.
 - Không tạo `FOREIGN KEY` chéo sang `uaa` (`users`); chỉ lưu `user_id` (`bigint`).
 
-## Verification Gate
-Trước khi kết thúc thay đổi ở `course`:
-```bash
-./mvnw -q checkstyle:check
-./mvnw -q test
-```
+## Verification & Review Gate
+- **Bắt buộc sau khi sửa code phải review lại code** (`code-reviewer` / rà soát diff toàn bộ file đã sửa về correctness, security/BOLA, transaction, concurrency, N+1) trước khi báo hoàn tất hoặc commit/push.
+- Nếu phát hiện và sửa thêm lỗi trong lúc review, phải chạy lại **cả review lẫn verification** trên phần vừa sửa.
+- Lệnh kiểm chứng trước khi kết thúc thay đổi:
+  - `course` / `uaa` / `gateway`: `./mvnw -q checkstyle:check` và `./mvnw -q test`
+  - `frontend`: `npx tsc --noEmit`, `npm run lint`, `npm run build` (với `BACKEND_URL`)
