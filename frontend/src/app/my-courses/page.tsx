@@ -32,6 +32,7 @@ export default function MyCoursesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"ALL" | "DOING" | "DONE">("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(0);
   const [totalItems, setTotalItems] = useState(0);
   const pageSize = 12;
@@ -74,18 +75,30 @@ export default function MyCoursesPage() {
 
   if (isLoading || loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-24 text-center space-y-4">
-        <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-xs font-semibold text-slate-500">Đang tải danh sách khóa học của bạn...</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 animate-pulse">
+        <div className="h-10 w-64 rounded-xl bg-slate-200" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden h-80">
+              <div className="aspect-video bg-slate-200" />
+              <div className="p-5 space-y-3">
+                <div className="h-4 w-3/4 rounded bg-slate-200" />
+                <div className="h-3 w-1/2 rounded bg-slate-200" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
   const completedCount = courses.filter((c) => c.progressPercent >= 100).length;
   const filteredCourses = courses.filter((c) => {
-    if (tab === "DOING") return c.progressPercent < 100;
-    if (tab === "DONE") return c.progressPercent >= 100;
-    return true;
+    const matchTab = tab === "DOING" ? c.progressPercent < 100 : tab === "DONE" ? c.progressPercent >= 100 : true;
+    const matchSearch = searchQuery.trim()
+      ? c.courseTitle.toLowerCase().includes(searchQuery.trim().toLowerCase())
+      : true;
+    return matchTab && matchSearch;
   });
 
   return (
@@ -116,37 +129,47 @@ export default function MyCoursesPage() {
           </Link>
         </div>
 
-        {/* Filter Tabs */}
+        {/* Filter Tabs & Search */}
         {courses.length > 0 && (
-          <div className="flex items-center gap-2 pt-4" role="tablist">
-            {[
-              { id: "ALL", label: "Tất cả", count: courses.length },
-              { id: "DOING", label: "Đang học", count: courses.length - completedCount },
-              { id: "DONE", label: "Đã hoàn thành", count: completedCount },
-            ].map((t) => {
-              const active = tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setTab(t.id as any)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
-                    active
-                      ? "bg-indigo-50 text-indigo-700 border-indigo-600 shadow-sm font-bold"
-                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-                  }`}
-                >
-                  <span>{t.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                    active ? "bg-indigo-200/70 text-indigo-800" : "bg-slate-100 text-slate-500"
-                  }`}>
-                    {t.count}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4">
+            <div className="flex items-center gap-2" role="tablist">
+              {[
+                { id: "ALL", label: "Tất cả", count: courses.length },
+                { id: "DOING", label: "Đang học", count: courses.length - completedCount },
+                { id: "DONE", label: "Đã hoàn thành", count: completedCount },
+              ].map((t) => {
+                const active = tab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setTab(t.id as any)}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
+                      active
+                        ? "bg-indigo-50 text-indigo-700 border-indigo-600 shadow-sm font-bold"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span>{t.label}</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                      active ? "bg-indigo-200/70 text-indigo-800" : "bg-slate-100 text-slate-500"
+                    }`}>
+                      {t.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <input
+              type="text"
+              aria-label="Tìm kiếm khóa học của tôi"
+              placeholder="Tìm nhanh khóa học..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full sm:w-64 px-3.5 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            />
           </div>
         )}
       </div>

@@ -20,7 +20,9 @@ import {
   StickyNote,
   ExternalLink,
   Trash2,
-  FileText
+  FileText,
+  Maximize2,
+  Minimize2
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -200,6 +202,7 @@ export default function LearningPlayerPage() {
   const [activeLesson, setActiveLesson] = useState<LearningLesson | null>(null);
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
   const [loading, setLoading] = useState(true);
+  const [focusMode, setFocusMode] = useState(false);
   const [activeTab, setActiveTab] = useState<"content" | "resources" | "notes" | "review">("content");
 
   // Lesson resources & notes state
@@ -674,6 +677,15 @@ export default function LearningPlayerPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setFocusMode((f) => !f)}
+            aria-label={focusMode ? "Thoát chế độ tập trung" : "Bật chế độ tập trung"}
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors"
+          >
+            {focusMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            <span>{focusMode ? "Hiện mục lục" : "Tập trung"}</span>
+          </button>
           <div className="hidden sm:flex items-center gap-2 text-xs text-gray-300">
             <span>Tiến độ:</span>
             <span className="font-bold text-indigo-400 tabular-nums">{data.progressPercent}%</span>
@@ -690,7 +702,7 @@ export default function LearningPlayerPage() {
       {/* Main Workspace (Player + Sidebar) */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 overflow-hidden">
         {/* Left: Video Player Area */}
-        <div className="lg:col-span-2 flex flex-col bg-black">
+        <div className={`${focusMode ? "lg:col-span-3" : "lg:col-span-2"} flex flex-col bg-black`}>
           <div className="relative aspect-video w-full bg-black flex items-center justify-center overflow-hidden">
             {(() => {
               if (!activeLesson) {
@@ -1062,7 +1074,7 @@ export default function LearningPlayerPage() {
         </div>
 
         {/* Right: Curriculum Sidebar */}
-        <div className="bg-slate-900/95 border-l border-gray-800 overflow-y-auto max-h-[calc(100vh-7.5rem)] flex flex-col">
+        <div className={`${focusMode ? "hidden" : "flex"} bg-slate-900/95 border-l border-gray-800 overflow-y-auto max-h-[calc(100vh-7.5rem)] flex-col`}>
           <div className="p-4 border-b border-gray-800 bg-slate-800 sticky top-0 z-10">
             <h3 className="font-bold text-sm text-gray-200">Nội dung khóa học</h3>
           </div>

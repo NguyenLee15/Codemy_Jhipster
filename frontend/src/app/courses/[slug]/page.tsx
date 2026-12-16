@@ -349,9 +349,15 @@ export default function CourseDetailPage() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-28 text-center space-y-4">
-        <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-sm font-semibold text-slate-500">Đang tải chi tiết khóa học và giáo trình...</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8 animate-pulse">
+        <div className="h-56 rounded-3xl bg-slate-200" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-8 space-y-4">
+            <div className="h-40 rounded-3xl bg-slate-200" />
+            <div className="h-64 rounded-3xl bg-slate-200" />
+          </div>
+          <div className="lg:col-span-4 h-80 rounded-3xl bg-slate-200" />
+        </div>
       </div>
     );
   }
@@ -1007,6 +1013,34 @@ export default function CourseDetailPage() {
           </div>
         </div>
       )}
+
+      {/* Sticky Mobile CTA Bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
+        <div className="min-w-0">
+          <p className="text-[11px] text-slate-500 truncate">{course.title}</p>
+          <p className="text-base font-black text-indigo-600 tabular-nums">
+            {isFree ? "Miễn phí" : formatVND(course.salePrice != null && course.salePrice < course.price ? course.salePrice : course.price)}
+          </p>
+        </div>
+        {isEnrolled ? (
+          <button
+            type="button"
+            onClick={() => router.push(`/learning/${course.slug}`)}
+            className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0"
+          >
+            Vào học ngay
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={purchasing}
+            onClick={handleEnrollOrBuy}
+            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white text-xs font-bold shrink-0"
+          >
+            {purchasing ? "Đang xử lý..." : isFree ? "Đăng ký miễn phí" : "Đăng ký ngay"}
+          </button>
+        )}
+      </div>
 
     </div>
   );
