@@ -100,6 +100,9 @@ export default function MyCoursesPage() {
       : true;
     return matchTab && matchSearch;
   });
+  const continueCourse = filteredCourses.find(
+    (course) => course.progressPercent > 0 && course.progressPercent < 100
+  );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -188,6 +191,62 @@ export default function MyCoursesPage() {
         </div>
       ) : filteredCourses.length > 0 ? (
         <div className="space-y-6">
+        {continueCourse && (
+          <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm sm:flex">
+            <Link
+              href={`/learning/${continueCourse.courseSlug}`}
+              className="group relative block aspect-video bg-slate-100 sm:aspect-auto sm:w-2/5 sm:shrink-0"
+              aria-label={`Tiếp tục học ${continueCourse.courseTitle}`}
+            >
+              <img
+                src={continueCourse.thumbnailUrl || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800"}
+                alt={continueCourse.courseTitle}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+              <div className="absolute inset-0 flex items-center justify-center bg-slate-950/20 transition-colors group-hover:bg-slate-950/40">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-indigo-600 shadow-lg">
+                  <PlayCircle className="h-6 w-6 fill-indigo-600 text-white" />
+                </div>
+              </div>
+            </Link>
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-5 p-5 sm:p-8">
+              <div className="space-y-2">
+                <p className="text-sm font-semibold text-indigo-600">Tiếp tục học</p>
+                <h2 className="text-xl font-bold leading-snug text-slate-900 sm:text-2xl">
+                  {continueCourse.courseTitle}
+                </h2>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-500">Tiến độ bài học</span>
+                  <span className="font-bold tabular-nums text-slate-900">
+                    {Math.round(continueCourse.progressPercent)}%
+                  </span>
+                </div>
+                <div
+                  className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+                  role="progressbar"
+                  aria-valuenow={Math.round(Math.min(100, Math.max(0, continueCourse.progressPercent)))}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`Tiến độ ${continueCourse.courseTitle}`}
+                >
+                  <div
+                    className="h-full rounded-full bg-indigo-600 transition-all duration-500"
+                    style={{ width: `${Math.min(100, Math.max(0, continueCourse.progressPercent))}%` }}
+                  />
+                </div>
+              </div>
+              <Link
+                href={`/learning/${continueCourse.courseSlug}`}
+                className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl bg-indigo-600 px-5 py-3 text-xs font-bold text-white transition-colors hover:bg-indigo-700 active:scale-[0.97]"
+              >
+                <span>Tiếp tục học</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </section>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredCourses.map((item) => {
             const isCompleted = item.progressPercent >= 100;
