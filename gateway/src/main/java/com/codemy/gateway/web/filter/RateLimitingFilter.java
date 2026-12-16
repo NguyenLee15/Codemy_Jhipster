@@ -18,8 +18,9 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Giới hạn tần suất theo IP cho các endpoint xác thực và khôi phục tài khoản nhạy cảm.
@@ -31,20 +32,21 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private static final int REQUESTS_PER_MINUTE = 20;
     private static final int MAX_TRACKED_KEYS = 10_000;
 
-    private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+    private final Map<String, Bucket> buckets = Collections.synchronizedMap(
+        new LinkedHashMap<String, Bucket>(256, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, Bucket> eldest) {
+                return size() > MAX_TRACKED_KEYS;
+            }
+        }
+    );
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         if (!"POST".equalsIgnoreCase(request.getMethod())) {
             return true;
         }
-        String uri = request.getRequestURI();
-        if (uri == null) {
-            return true;
-        }
-        return !(uri.equals("/auth/login")
-            || uri.equals("/services/uaa/api/register")
-            || uri.startsWith("/services/uaa/api/account/reset-password"));
+        return resolveEndpointGroup(request.getRequestURI()) == null;
     }
 
     @Override
@@ -53,10 +55,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         HttpServletResponse response,
         FilterChain filterChain
     ) throws ServletException, IOException {
-        String key = resolveClientIp(request) + ":" + request.getRequestURI();
-        if (buckets.size() > MAX_TRACKED_KEYS) {
-            buckets.clear();
-        }
+        String endpointGroup = resolveEndpointGroup(request.getRequestURI());
+        String key = resolveClientIp(request) + ":" + (endpointGroup != null ? endpointGroup : "other");
         Bucket bucket = buckets.computeIfAbsent(key, ignored -> newBucket());
         if (bucket.tryConsume(1)) {
             filterChain.doFilter(request, response);
@@ -76,11 +76,24 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         return Bucket4j.builder().addLimit(limit).build();
     }
 
-    private String resolveClientIp(HttpServletRequest request) {
-        String forwardedFor = request.getHeader("X-Forwarded-For");
-        if (forwardedFor != null && !forwardedFor.trim().isEmpty()) {
-            return forwardedFor.split(",")[0].trim();
+    private String resolveEndpointGroup(String uri) {
+        if (uri == null) {
+            return null;
         }
+        if (uri.equals("/auth/login")) {
+            return "login";
+        }
+        if (uri.equals("/services/uaa/api/register")) {
+            return "register";
+        }
+        if (uri.equals("/services/uaa/api/account/reset-password/init")
+            || uri.equals("/services/uaa/api/account/reset-password/finish")) {
+            return "reset-password";
+        }
+        return null;
+    }
+
+    private String resolveClientIp(HttpServletRequest request) {
         return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
     }
 }

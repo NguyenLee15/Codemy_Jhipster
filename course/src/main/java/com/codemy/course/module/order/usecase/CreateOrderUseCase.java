@@ -14,6 +14,7 @@ import com.codemy.course.module.order.repository.OrderRepository;
 import com.codemy.course.module.order.repository.PaymentRepository;
 import com.codemy.course.module.order.service.dto.CreateOrderRequest;
 import com.codemy.course.module.order.service.dto.OrderDTO;
+import com.codemy.course.module.order.service.dto.OrderSummaryDTO;
 import com.codemy.course.module.shared.exception.DomainAlertException;
 import com.codemy.course.module.shared.port.UserDirectoryPort;
 import com.codemy.course.module.shared.port.dto.UserBasicInfo;
@@ -115,6 +116,13 @@ public class CreateOrderUseCase {
     @Transactional(readOnly = true)
     public Page<OrderDTO> findAllOrders(Pageable pageable) {
         return orderRepository.findAll(pageable).map(orderDtoMapper::toDto);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderSummaryDTO getOrderSummary() {
+        long totalOrders = orderRepository.count();
+        BigDecimal totalRevenue = orderRepository.sumFinalAmountByStatus(OrderStatus.PAID);
+        return new OrderSummaryDTO(totalOrders, totalRevenue != null ? totalRevenue : BigDecimal.ZERO);
     }
 
     @Transactional(readOnly = true)

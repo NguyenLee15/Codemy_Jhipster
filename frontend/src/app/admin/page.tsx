@@ -18,10 +18,11 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     async function loadStats() {
       try {
-        const [coursesRes, ordersRes, usersRes] = await Promise.all([
-          api.get("/services/course/api/courses?page=0&size=50"),
-          api.get("/services/course/api/orders?page=0&size=100&sort=id,desc"),
-          api.get("/services/uaa/api/users?page=0&size=50"),
+        const [coursesResult, ordersResult, orderSummaryResult, usersResult] = await Promise.allSettled([
+          api.get("/services/course/api/courses?page=0&size=1"),
+          api.get("/services/course/api/orders?page=0&size=10&sort=id,desc"),
+          api.get("/services/course/api/orders/summary"),
+          api.get("/services/uaa/api/users?page=0&size=1"),
         ]);
 
         const parseTotal = (res: any, list: any[]) => {
@@ -30,25 +31,52 @@ export default function AdminDashboardPage() {
           return Number.isFinite(parsed) ? parsed : list.length;
         };
 
-        const cList = Array.isArray(coursesRes.data) ? coursesRes.data : (coursesRes.data?.content || []);
-        setCoursesCount(parseTotal(coursesRes, cList));
+        let failedCount = 0;
 
-        const oList = Array.isArray(ordersRes.data) ? ordersRes.data : (ordersRes.data?.content || []);
+        if (coursesResult.status === "fulfilled") {
+          const coursesRes = coursesResult.value;
+          const cList = Array.isArray(coursesRes.data) ? coursesRes.data : (coursesRes.data?.content || []);
+          setCoursesCount(parseTotal(coursesRes, cList));
+        } else {
+          failedCount++;
+        }
+
+        const oList = ordersResult.status === "fulfilled"
+          ? (Array.isArray(ordersResult.value.data) ? ordersResult.value.data : (ordersResult.value.data?.content || []))
+          : (failedCount++, []);
         const sortedOrders = [...oList].sort((a: any, b: any) => {
           const timeA = new Date(a.createdAt || 0).getTime() || a.id || 0;
           const timeB = new Date(b.createdAt || 0).getTime() || b.id || 0;
           return timeB - timeA;
         });
         setOrders(sortedOrders);
-        setOrdersCount(parseTotal(ordersRes, oList));
 
-        const totalRev = oList
-          .filter((o: any) => o.status === "PAID")
-          .reduce((sum: number, o: any) => sum + (o.finalAmount || 0), 0);
-        setRevenue(totalRev);
+        if (orderSummaryResult.status === "fulfilled") {
+          const summaryData = orderSummaryResult.value.data;
+          setOrdersCount(
+            typeof summaryData?.totalOrders === "number"
+              ? summaryData.totalOrders
+              : parseTotal(ordersResult.status === "fulfilled" ? ordersResult.value : null, oList)
+          );
+          setRevenue(Number(summaryData?.totalRevenue || 0));
+        } else {
+          failedCount++;
+          if (ordersResult.status === "fulfilled") {
+            setOrdersCount(parseTotal(ordersResult.value, oList));
+          }
+        }
 
-        const uList = Array.isArray(usersRes.data) ? usersRes.data : (usersRes.data?.content || []);
-        setUsersCount(parseTotal(usersRes, uList));
+        if (usersResult.status === "fulfilled") {
+          const usersRes = usersResult.value;
+          const uList = Array.isArray(usersRes.data) ? usersRes.data : (usersRes.data?.content || []);
+          setUsersCount(parseTotal(usersRes, uList));
+        } else {
+          failedCount++;
+        }
+
+        if (failedCount > 0) {
+          setLoadError("Một số dữ liệu thống kê không thể tải đầy đủ. Vui lòng thử lại.");
+        }
       } catch (err) {
         console.error("Lỗi tải dashboard stats:", err);
         setLoadError("Không thể tải đầy đủ dữ liệu thống kê. Vui lòng thử lại.");
@@ -136,7 +164,9 @@ export default function AdminDashboardPage() {
                 {orders.slice(0, 5).map((order) => (
                   <tr key={order.id} className="hover:bg-slate-50/50">
                     <td className="py-3.5 px-4 font-mono font-bold text-slate-900">#{order.orderCode}</td>
-                    <td className="py-3.5 px-4 text-slate-500">{new Date(order.createdAt).toLocaleString("vi-VN")}</td>
+                    <td className="py-3.5 px-4 text-slate-500">
+                      {order.createdAt ? new Date(order.createdAt).toLocaleString("vi-VN") : "—"}
+                    </td>
                     <td className="py-3.5 px-4 font-bold text-indigo-600">{formatVND(order.finalAmount)}</td>
                     <td className="py-3.5 px-4">
                       {order.status === "PAID" ? (

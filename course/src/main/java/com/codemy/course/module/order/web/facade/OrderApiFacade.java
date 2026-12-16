@@ -2,6 +2,7 @@ package com.codemy.course.module.order.web.facade;
 
 import com.codemy.course.module.order.service.dto.CreateOrderRequest;
 import com.codemy.course.module.order.service.dto.OrderDTO;
+import com.codemy.course.module.order.service.dto.OrderSummaryDTO;
 import com.codemy.course.module.order.usecase.CreateOrderUseCase;
 import io.github.jhipster.web.util.PaginationUtil;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +38,10 @@ public class OrderApiFacade {
         Page<OrderDTO> page = createOrderUseCase.findAllOrders(pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
+    }
+
+    public ResponseEntity<OrderSummaryDTO> summary() {
+        return ResponseEntity.ok(createOrderUseCase.getOrderSummary());
     }
 
     public ResponseEntity<OrderDTO> getOne(String orderCode) {

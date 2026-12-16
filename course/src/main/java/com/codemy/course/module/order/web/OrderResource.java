@@ -2,6 +2,7 @@ package com.codemy.course.module.order.web;
 
 import com.codemy.course.module.order.service.dto.CreateOrderRequest;
 import com.codemy.course.module.order.service.dto.OrderDTO;
+import com.codemy.course.module.order.service.dto.OrderSummaryDTO;
 import com.codemy.course.module.order.web.facade.OrderApiFacade;
 import com.codemy.course.security.AuthoritiesConstants;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +35,12 @@ public class OrderResource {
     @PreAuthorize("hasAuthority(\"" + AuthoritiesConstants.ADMIN + "\")")
     public ResponseEntity<List<OrderDTO>> getAllOrders(Pageable pageable) {
         return orderApiFacade.allOrders(pageable);
+    }
+
+    @GetMapping("/summary")
+    @PreAuthorize("hasAuthority(\"" + AuthoritiesConstants.ADMIN + "\")")
+    public ResponseEntity<OrderSummaryDTO> getOrderSummary() {
+        return orderApiFacade.summary();
     }
 
     @GetMapping("/my")

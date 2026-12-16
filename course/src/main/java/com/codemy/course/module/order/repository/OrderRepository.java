@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import javax.persistence.LockModeType;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -45,4 +46,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
         @Param("cancelled") OrderStatus cancelled,
         @Param("now") Instant now
     );
+
+    @Query("SELECT COALESCE(SUM(o.finalAmount), 0) FROM Order o WHERE o.status = :status")
+    BigDecimal sumFinalAmountByStatus(@Param("status") OrderStatus status);
 }

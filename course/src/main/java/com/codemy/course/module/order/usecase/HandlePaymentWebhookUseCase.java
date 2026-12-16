@@ -80,21 +80,29 @@ public class HandlePaymentWebhookUseCase {
             }
             return processInTransaction(request);
         } catch (DataIntegrityViolationException | ConcurrencyFailureException ex) {
-            Optional<Payment> concurrentPayment = paymentRepository.findOneByIdempotencyKey(request.getIdempotencyKey());
-            if (concurrentPayment.isPresent()) {
+            PaymentDTO fallback = transactionTemplate != null
+                ? transactionTemplate.execute(status -> resolveConcurrentFallback(request))
+                : resolveConcurrentFallback(request);
+            if (fallback != null) {
                 incrementMetric("idempotent");
-                return toDto(concurrentPayment.get());
-            }
-            Optional<Order> currentOrder = orderRepository.findOneWithItemsByOrderCode(request.getOrderCode());
-            if (currentOrder.isPresent() && currentOrder.get().getStatus() == OrderStatus.PAID) {
-                Optional<Payment> paidPayment = paymentRepository.findOneByOrderId(currentOrder.get().getId());
-                if (paidPayment.isPresent()) {
-                    incrementMetric("idempotent");
-                    return toDto(paidPayment.get());
-                }
+                return fallback;
             }
             throw ex;
         }
+    }
+
+    private PaymentDTO resolveConcurrentFallback(PaymentCallbackRequest request) {
+        Optional<Payment> concurrentPayment = paymentRepository.findOneByIdempotencyKey(request.getIdempotencyKey());
+        if (concurrentPayment.isPresent()) {
+            return toDto(concurrentPayment.get());
+        }
+        Optional<Order> currentOrder = orderRepository.findOneWithItemsByOrderCode(request.getOrderCode());
+        if (currentOrder.isPresent() && currentOrder.get().getStatus() == OrderStatus.PAID) {
+            return paymentRepository.findOneByOrderId(currentOrder.get().getId())
+                .map(this::toDto)
+                .orElse(null);
+        }
+        return null;
     }
 
     private PaymentDTO processInTransaction(PaymentCallbackRequest request) {
@@ -123,8 +131,6 @@ public class HandlePaymentWebhookUseCase {
             throw new DomainAlertException("Đơn hàng không ở trạng thái chờ thanh toán", ENTITY_NAME, "ordernotpending");
         }
         if (order.getExpiredAt() != null && order.getExpiredAt().isBefore(Instant.now())) {
-            order.setStatus(OrderStatus.CANCELLED);
-            orderRepository.save(order);
             incrementMetric("rejected");
             throw new DomainAlertException("Đơn hàng đã hết hạn thanh toán", ENTITY_NAME, "orderexpired");
         }
