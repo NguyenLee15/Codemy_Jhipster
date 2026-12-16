@@ -1,0 +1,9 @@
+{
+  "spring-boot.ls.problem.boot2.BOOT_VERSION_VALIDATION_CODE": "IGNORE",
+  "spring-boot.ls.problem.boot2.JAVA_REPOSITORY": "IGNORE",
+  "spring-boot.ls.problem.boot2.MISSING_CONFIGURATION_ANNOTATION": "IGNORE",
+  "spring-boot.ls.problem.boot2.JAVA_LAMBDA_DSL": "IGNORE",
+  "spring-boot.ls.problem.boot2.EXTRACT_REQUEST_MAPPING_PARENT_PATH": "IGNORE",
+  "spring-boot.ls.problem.application-yaml.YAML_SHOULD_ESCAPE": "IGNORE",
+  "spring-boot.ls.problem.application-yaml.YAML_UNKNOWN_PROPERTY": "IGNORE"
+}

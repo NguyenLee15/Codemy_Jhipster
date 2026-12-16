@@ -42,7 +42,7 @@ public class UaaSignatureVerifierClient implements OAuth2SignatureVerifierClient
     public SignatureVerifier getSignatureVerifier() {
         try {
             HttpEntity<Void> request = new HttpEntity<>(new HttpHeaders());
-            Map body = restTemplate
+            Map<?, ?> body = restTemplate
                 .exchange(getPublicKeyEndpoint(), HttpMethod.GET, request, Map.class).getBody();
             if (body == null || body.get("value") == null) {
                 log.warn("UAA public key response is empty");

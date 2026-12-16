@@ -16,6 +16,10 @@ public interface CurriculumMapper {
 
     @Mapping(target = "deletedAt", ignore = true)
     @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "createdDate", ignore = true)
+    @Mapping(target = "lastModifiedBy", ignore = true)
+    @Mapping(target = "lastModifiedDate", ignore = true)
     Category toCategoryEntity(CategoryDTO dto);
 
     @Mapping(source = "course.id", target = "courseId")
@@ -24,6 +28,10 @@ public interface CurriculumMapper {
     @Mapping(target = "course", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
     @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "createdDate", ignore = true)
+    @Mapping(target = "lastModifiedBy", ignore = true)
+    @Mapping(target = "lastModifiedDate", ignore = true)
     Section toSectionEntity(SectionDTO dto);
 
     @Mapping(source = "section.id", target = "sectionId")
@@ -32,5 +40,9 @@ public interface CurriculumMapper {
     @Mapping(target = "section", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
     @Mapping(target = "version", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "createdDate", ignore = true)
+    @Mapping(target = "lastModifiedBy", ignore = true)
+    @Mapping(target = "lastModifiedDate", ignore = true)
     Lesson toLessonEntity(LessonDTO dto);
 }

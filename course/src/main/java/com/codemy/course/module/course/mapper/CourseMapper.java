@@ -10,6 +10,9 @@ public interface CourseMapper {
 
     @Mapping(source = "category.id", target = "categoryId")
     @Mapping(source = "category.name", target = "categoryName")
+    @Mapping(target = "discountPercent", ignore = true)
+    @Mapping(target = "salePrice", ignore = true)
+    @Mapping(target = "studentCount", ignore = true)
     CourseDTO toDto(Course entity);
 
     @Mapping(target = "category", ignore = true)
@@ -18,5 +21,9 @@ public interface CourseMapper {
     @Mapping(target = "totalDurationSeconds", ignore = true)
     @Mapping(target = "averageRating", ignore = true)
     @Mapping(target = "totalReviews", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "createdDate", ignore = true)
+    @Mapping(target = "lastModifiedBy", ignore = true)
+    @Mapping(target = "lastModifiedDate", ignore = true)
     Course toEntity(CourseDTO dto);
 }

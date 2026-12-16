@@ -1,7 +1,6 @@
 package com.codemy.uaa.web.rest.errors;
 
 import com.codemy.uaa.UaaApp;
-import com.codemy.uaa.config.SecurityBeanOverrideConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

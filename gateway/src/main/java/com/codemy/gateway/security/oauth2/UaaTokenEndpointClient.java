@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
  * Client giao tiếp với token endpoint của UAA để thực hiện các loại OAuth2 grant khác nhau.
  */
 @Component
-public class UaaTokenEndpointClient extends OAuth2TokenEndpointClientAdapter implements OAuth2TokenEndpointClient {
+public class UaaTokenEndpointClient extends OAuth2TokenEndpointClientAdapter {
 
     public UaaTokenEndpointClient(@Qualifier("loadBalancedRestTemplate") RestTemplate restTemplate,
                                   JHipsterProperties jHipsterProperties, OAuth2Properties oAuth2Properties) {
