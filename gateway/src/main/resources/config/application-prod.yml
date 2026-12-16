@@ -106,6 +106,10 @@ server:
 # ===================================================================
 
 jhipster:
+  gateway:
+    authorized-microservices-endpoints:
+      uaa: /api,/management/audits
+      course: /api
   http:
     cache: # Used by the CachingHttpHeadersFilter
       timeToLiveInDays: 1461

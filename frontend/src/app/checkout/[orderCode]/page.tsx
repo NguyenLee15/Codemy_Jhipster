@@ -10,7 +10,8 @@ import {
   Clock,
   RotateCcw,
   Sparkles,
-  QrCode
+  QrCode,
+  XCircle
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -28,6 +29,7 @@ export default function CheckoutPage() {
   const [payOSData, setPayOSData] = useState<any>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isPaid, setIsPaid] = useState(false);
   const [isCancelled, setIsCancelled] = useState(false);
   const [countdownSeconds, setCountdownSeconds] = useState<number | null>(null);
@@ -94,7 +96,9 @@ export default function CheckoutPage() {
       } catch (err: any) {
         if (!cancelled) {
           console.error("Lỗi khởi tạo thanh toán PayOS:", err);
-          toast.error(getErrorMessage(err, "Không thể tải thông tin thanh toán"));
+          const msg = getErrorMessage(err, "Không thể tải thông tin thanh toán");
+          setLoadError(msg);
+          toast.error(msg);
         }
       } finally {
         if (!cancelled) {
@@ -113,7 +117,7 @@ export default function CheckoutPage() {
 
   // 2. Polling kiểm tra trạng thái đơn hàng mỗi 3 giây
   useEffect(() => {
-    if (authLoading || !user || isPaid || isCancelled) return;
+    if (authLoading || !user || loadError || isPaid || isCancelled) return;
 
     let inFlight = false;
     let cancelled = false;
@@ -145,8 +149,12 @@ export default function CheckoutPage() {
           setIsCancelled(true);
           clearInterval(interval);
         }
-      } catch {
-        // Bỏ qua lỗi polling mạng ngắt quãng
+      } catch (err: any) {
+        const status = err?.response?.status;
+        if (status === 401 || status === 403 || status === 404) {
+          setLoadError(getErrorMessage(err, "Không thể kiểm tra đơn hàng"));
+          clearInterval(interval);
+        }
       } finally {
         inFlight = false;
       }
@@ -156,7 +164,7 @@ export default function CheckoutPage() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [orderCode, isPaid, isCancelled, authLoading, user]);
+  }, [orderCode, loadError, isPaid, isCancelled, authLoading, user]);
 
   useEffect(() => {
     let active = true;
@@ -183,6 +191,28 @@ export default function CheckoutPage() {
       <div className="max-w-2xl mx-auto px-4 py-24 text-center space-y-4">
         <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto" />
         <p className="text-xs font-semibold text-slate-500">Đang khởi tạo cổng thanh toán tự động VietQR qua PayOS...</p>
+      </div>
+    );
+  }
+
+  if (loadError || !order) {
+    return (
+      <div className="max-w-lg mx-auto my-16 px-4">
+        <div className="p-8 bg-white rounded-3xl border border-slate-200/80 shadow-xl text-center space-y-6">
+          <div className="w-16 h-16 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto">
+            <XCircle className="w-10 h-10" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-xl font-black text-slate-900">Không thể tải đơn hàng</h2>
+            <p className="text-xs text-slate-500">{loadError || "Đơn hàng không tồn tại hoặc bạn không có quyền truy cập."}</p>
+          </div>
+          <Link
+            href="/orders"
+            className="inline-flex items-center justify-center w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-xs transition-colors"
+          >
+            Quay lại danh sách đơn hàng
+          </Link>
+        </div>
       </div>
     );
   }

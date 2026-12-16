@@ -327,15 +327,32 @@ export default function LearningPlayerPage() {
     };
   }, [slug, user, isLoading, router]);
 
-  // Thiết lập vị trí phát video khi đổi activeLesson
+  // Thiết lập vị trí phát video khi đổi bài học (seek trong onLoadedMetadata để không bị reset về 0 hoặc tua ngược khi toggleComplete)
+  const pendingSeekLessonIdRef = useRef<number | null>(null);
+  const activeLessonId = activeLesson?.lessonId;
+  const activeLessonInitialPos = activeLesson?.lastWatchedPositionSeconds || 0;
+
+  useEffect(() => {
+    savedPositionsRef.current.clear();
+    pendingPositionsRef.current.clear();
+    positionSaveFailureNotifiedRef.current = false;
+  }, [slug]);
+
   useEffect(() => {
     setVideoError(false);
-    if (activeLesson && videoRef.current) {
-      const pos = activeLesson.lastWatchedPositionSeconds || 0;
-      videoRef.current.currentTime = pos;
-      savedPositionsRef.current.set(activeLesson.lessonId, pos);
+    if (activeLessonId != null) {
+      pendingSeekLessonIdRef.current = activeLessonId;
+      if (!savedPositionsRef.current.has(activeLessonId)) {
+        savedPositionsRef.current.set(activeLessonId, activeLessonInitialPos);
+      }
+      if (videoRef.current && videoRef.current.readyState >= 1) {
+        videoRef.current.currentTime = savedPositionsRef.current.get(activeLessonId) ?? activeLessonInitialPos;
+        pendingSeekLessonIdRef.current = null;
+      }
     }
-  }, [activeLesson]);
+    // Chỉ chạy lại khi đổi bài học (lessonId), tránh tua ngược khi toggleComplete cập nhật completed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeLessonId]);
 
   // Lưu tiến độ vị trí video định kỳ
   const handleTimeUpdate = () => {
@@ -563,6 +580,17 @@ export default function LearningPlayerPage() {
                     src={currentSrc}
                     controls
                     autoPlay
+                    onLoadedMetadata={() => {
+                      if (videoRef.current && pendingSeekLessonIdRef.current === activeLesson.lessonId) {
+                        const pos = savedPositionsRef.current.get(activeLesson.lessonId)
+                          ?? activeLesson.lastWatchedPositionSeconds
+                          ?? 0;
+                        if (pos > 0) {
+                          videoRef.current.currentTime = pos;
+                        }
+                        pendingSeekLessonIdRef.current = null;
+                      }
+                    }}
                     onError={() => {
                       if (!videoError) {
                         setVideoError(true);

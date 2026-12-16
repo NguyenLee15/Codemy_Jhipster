@@ -76,11 +76,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     if (!isLoading && !user) {
-      router.push("/login?redirect=/admin");
+      const target = pathname || "/admin";
+      router.push(`/login?redirect=${encodeURIComponent(target)}`);
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading, router, pathname]);
 
-  if (isLoading) {
+  if (isLoading || !user) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 text-center">
         <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />

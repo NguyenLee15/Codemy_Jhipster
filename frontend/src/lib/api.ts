@@ -73,7 +73,7 @@ export function getErrorMessage(err: any, defaultFallback = "Đã có lỗi xả
   // Lỗi mạng hoặc server Backend (port 8080) chưa khởi động
   if (!err.response) {
     if (err.code === "ECONNABORTED" || err.message?.includes("Network Error") || err.message?.includes("timeout")) {
-      return "Không thể kết nối đến máy chủ Backend (Port 8080). Vui lòng đảm bảo server đang chạy.";
+      return "Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.";
     }
     return err.message || "Không thể kết nối đến máy chủ.";
   }
@@ -99,7 +99,7 @@ export function getErrorMessage(err: any, defaultFallback = "Đã có lỗi xả
   // 4. Chuẩn hóa mã trạng thái HTTP sang tiếng Việt thân thiện (thay vì lộ chữ Unauthorized, Forbidden...)
   const status = err.response.status;
   if (status === 401) {
-    return "Mật khẩu hoặc tài khoản không chính xác. Vui lòng kiểm tra lại.";
+    return "Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.";
   }
   if (status === 403) {
     return "Tài khoản của bạn không có quyền thực hiện chức năng này hoặc đã bị khóa.";

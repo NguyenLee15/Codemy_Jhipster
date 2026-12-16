@@ -51,9 +51,14 @@ export function middleware(request: NextRequest) {
   }
 
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
-  if (isAdminRoute && accessToken) {
+  if (isAdminRoute) {
+    if (!accessToken) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("redirect", `${pathname}${search}`);
+      return NextResponse.redirect(loginUrl);
+    }
     const isAdmin = hasAdminRoleFromJwt(accessToken);
-    if (isAdmin === false) {
+    if (isAdmin !== true) {
       return NextResponse.redirect(new URL("/", request.url));
     }
   }
