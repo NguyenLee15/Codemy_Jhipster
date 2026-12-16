@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.Optional;
 
 @Service
@@ -43,6 +44,7 @@ public class CategoryServiceImpl implements CategoryService {
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy danh mục khóa học", ENTITY_NAME, "notfound"));
         existing.setName(dto.getName());
         existing.setSlug(dto.getSlug());
+        existing.setDescription(dto.getDescription());
         existing.setActive(dto.isActive());
         return curriculumMapper.toCategoryDto(categoryRepository.save(existing));
     }
@@ -63,5 +65,17 @@ public class CategoryServiceImpl implements CategoryService {
     @Transactional(readOnly = true)
     public Optional<CategoryDTO> findOne(Long id) {
         return categoryRepository.findById(id).map(curriculumMapper::toCategoryDto);
+    }
+
+    /**
+     * Xóa mềm danh mục theo ID.
+     */
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        Category existing = categoryRepository.findById(id)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy danh mục khóa học", ENTITY_NAME, "notfound"));
+        existing.setDeletedAt(Instant.now());
+        categoryRepository.save(existing);
     }
 }

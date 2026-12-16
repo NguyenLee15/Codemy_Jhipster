@@ -18,6 +18,7 @@ import com.codemy.course.module.shared.port.UserDirectoryPort;
 import com.codemy.course.security.AuthoritiesConstants;
 import com.codemy.course.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -84,6 +85,9 @@ public class CurriculumServiceImpl implements CurriculumService {
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy chương học", SECTION_ENTITY, "sectionnotfound"));
         if (!courseAccessPolicy.canModify(section.getCourse(), actorUserId, isAdmin)) {
             throw new DomainAlertException("Bạn không có quyền chỉnh sửa giáo trình khóa học này", SECTION_ENTITY, "forbidden");
+        }
+        if (dto.getVersion() != null && !dto.getVersion().equals(section.getVersion())) {
+            throw new ConcurrencyFailureException("Chương học vừa được cập nhật bởi người khác");
         }
         if (dto.getTitle() != null) {
             section.setTitle(dto.getTitle());
@@ -207,6 +211,9 @@ public class CurriculumServiceImpl implements CurriculumService {
         if (!courseAccessPolicy.canModify(course, actorUserId, isAdmin)) {
             throw new DomainAlertException("Bạn không có quyền chỉnh sửa bài học này", LESSON_ENTITY, "forbidden");
         }
+        if (dto.getVersion() != null && !dto.getVersion().equals(lesson.getVersion())) {
+            throw new ConcurrencyFailureException("Bài học vừa được cập nhật bởi người khác");
+        }
 
         int oldDuration = lesson.getDurationSeconds() != null ? lesson.getDurationSeconds() : 0;
         if (dto.getTitle() != null) {
@@ -216,7 +223,8 @@ public class CurriculumServiceImpl implements CurriculumService {
             lesson.setDescription(dto.getDescription());
         }
         if (dto.getVideoUrl() != null) {
-            lesson.setVideoUrl(dto.getVideoUrl());
+            String trimmedUrl = dto.getVideoUrl().trim();
+            lesson.setVideoUrl(trimmedUrl.isEmpty() ? null : trimmedUrl);
         }
         if (dto.getDurationSeconds() != null) {
             lesson.setDurationSeconds(dto.getDurationSeconds());

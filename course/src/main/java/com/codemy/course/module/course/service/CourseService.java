@@ -22,6 +22,16 @@ public interface CourseService {
     Page<CourseDTO> findPublished(Pageable pageable);
 
     /**
+     * Lấy danh sách tất cả khóa học (bao gồm DRAFT/ARCHIVED) cho quản trị viên.
+     */
+    Page<CourseDTO> findAll(Pageable pageable);
+
+    /**
+     * Xóa mềm khóa học theo ID.
+     */
+    void delete(Long id);
+
+    /**
      * Tìm thông tin chi tiết một khóa học theo ID.
      */
     Optional<CourseDTO> findOne(Long id);

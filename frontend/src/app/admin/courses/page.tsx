@@ -30,7 +30,7 @@ export default function AdminCoursesPage() {
 
   const fetchCourses = async () => {
     try {
-      const res = await api.get("/services/course/api/courses?page=0&size=50");
+      const res = await api.get("/services/course/api/courses/admin?page=0&size=50");
       const list = Array.isArray(res.data) ? res.data : (res.data?.content || []);
       setCourses(list);
     } catch (err) {

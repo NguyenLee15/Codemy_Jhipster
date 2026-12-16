@@ -93,4 +93,36 @@ class CoursePromotionServiceImplTest {
         assertThat(result.getCourseId()).isEqualTo(10L);
         assertThat(result.getDiscountPercent()).isEqualByComparingTo("25.00");
     }
+
+    @Test
+    void should_updatePromotion_when_validAndAuthorized() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("admin", "pw"));
+        UserBasicInfo actor = new UserBasicInfo(1L, "admin", "A", "D", "a@codemy.dev", Collections.emptySet());
+        Course course = new Course();
+        course.setId(10L);
+        course.setTitle("Spring Boot");
+
+        CoursePromotion existing = new CoursePromotion();
+        existing.setId(55L);
+        existing.setCourse(course);
+        existing.setDiscountPercent(new BigDecimal("10.00"));
+        existing.setStartAt(Instant.now());
+        existing.setStatus(com.codemy.course.module.course.domain.enumeration.PromotionStatus.ACTIVE);
+
+        when(userDirectoryPort.findByLogin("admin")).thenReturn(Optional.of(actor));
+        when(promotionRepository.findById(55L)).thenReturn(Optional.of(existing));
+        when(courseAccessPolicy.canModify(course, 1L, false)).thenReturn(true);
+        when(promotionRepository.save(any(CoursePromotion.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        CoursePromotionDTO dto = new CoursePromotionDTO();
+        dto.setCourseId(10L);
+        dto.setDiscountPercent(new BigDecimal("35.00"));
+        dto.setStartAt(Instant.now());
+        dto.setEndAt(Instant.now().plus(5, ChronoUnit.DAYS));
+
+        CoursePromotionDTO updated = service.update(55L, dto);
+
+        assertThat(updated.getDiscountPercent()).isEqualByComparingTo("35.00");
+        assertThat(service.findOne(55L)).isPresent();
+    }
 }

@@ -350,6 +350,25 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public Page<UserDTO> getAllManagedUsers(Pageable pageable, String role) {
+        if (role == null || role.trim().isEmpty()) {
+            return getAllManagedUsers(pageable);
+        }
+        String normalized = role.trim().toUpperCase();
+        String authorityName;
+        if ("ADMIN".equals(normalized) || AuthoritiesConstants.ADMIN.equals(normalized)) {
+            authorityName = AuthoritiesConstants.ADMIN;
+        } else if ("LEARNER".equals(normalized) || "USER".equals(normalized) || AuthoritiesConstants.USER.equals(normalized)) {
+            authorityName = AuthoritiesConstants.USER;
+        } else {
+            authorityName = normalized.startsWith("ROLE_") ? normalized : "ROLE_" + normalized;
+        }
+        return userRepository
+            .findDistinctByLoginNotAndAuthorities_Name(pageable, Constants.ANONYMOUS_USER, authorityName)
+            .map(UserDTO::new);
+    }
+
+    @Transactional(readOnly = true)
     public Optional<User> getUserWithAuthoritiesByLogin(String login) {
         return userRepository.findOneWithAuthoritiesByLogin(login);
     }

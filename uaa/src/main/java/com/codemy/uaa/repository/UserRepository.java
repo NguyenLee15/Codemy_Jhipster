@@ -49,4 +49,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findAllWithAuthoritiesByIdIn(Collection<Long> ids);
 
     Page<User> findAllByLoginNot(Pageable pageable, String login);
+
+    Page<User> findDistinctByLoginNotAndAuthorities_Name(Pageable pageable, String login, String authorityName);
 }

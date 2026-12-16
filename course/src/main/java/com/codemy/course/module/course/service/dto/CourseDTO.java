@@ -61,4 +61,6 @@ public class CourseDTO implements Serializable {
     private BigDecimal salePrice;
 
     private Integer discountPercent;
+
+    private Long version;
 }

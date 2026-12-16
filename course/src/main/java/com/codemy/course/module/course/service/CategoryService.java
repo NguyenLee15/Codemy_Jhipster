@@ -25,4 +25,9 @@ public interface CategoryService {
      * Tìm thông tin chi tiết một danh mục theo ID.
      */
     Optional<CategoryDTO> findOne(Long id);
+
+    /**
+     * Xóa mềm danh mục theo ID.
+     */
+    void delete(Long id);
 }

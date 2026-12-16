@@ -36,4 +36,6 @@ public class LessonDTO implements Serializable {
     private Boolean freePreview = false;
 
     private LessonStatus status = LessonStatus.DRAFT;
+
+    private Long version;
 }

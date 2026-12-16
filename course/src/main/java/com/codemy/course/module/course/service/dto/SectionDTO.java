@@ -21,4 +21,6 @@ public class SectionDTO implements Serializable {
     @NotNull
     @Min(1)
     private Integer orderIndex = 1;
+
+    private Long version;
 }

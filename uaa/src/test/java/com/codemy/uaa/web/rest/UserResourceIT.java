@@ -255,6 +255,17 @@ public class UserResourceIT {
 
     @Test
     @Transactional
+    public void getAllUsersFilteredByRole() throws Exception {
+        userRepository.saveAndFlush(user);
+
+        restUserMockMvc.perform(get("/api/users?role=ADMIN&sort=id,desc")
+            .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.[*].login").value(org.hamcrest.Matchers.not(hasItem(DEFAULT_LOGIN))));
+    }
+
+    @Test
+    @Transactional
     void getAllUsersSortedByParameters() throws Exception {
         // Initialize the database
         userRepository.saveAndFlush(user);

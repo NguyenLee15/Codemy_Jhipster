@@ -47,6 +47,25 @@ public class CourseApiFacade {
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
 
+    public ResponseEntity<List<CourseDTO>> listAll(Pageable pageable) {
+        Page<CourseDTO> page = courseService.findAll(pageable);
+        HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
+        return ResponseEntity.ok().headers(headers).body(page.getContent());
+    }
+
+    public ResponseEntity<CourseDTO> update(Long id, CourseDTO dto) {
+        if (dto.getId() != null && !dto.getId().equals(id)) {
+            throw new BadRequestAlertException("Invalid course id", ENTITY_NAME, "idinvalid");
+        }
+        dto.setId(id);
+        return ResponseEntity.ok(courseService.save(dto));
+    }
+
+    public ResponseEntity<Void> delete(Long id) {
+        courseService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
     public ResponseEntity<CourseDTO> getOne(Long id) {
         return ResponseUtil.wrapOrNotFound(courseService.findOne(id));
     }

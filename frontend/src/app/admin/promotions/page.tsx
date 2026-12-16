@@ -15,7 +15,8 @@ import {
   Sparkles,
   Search,
   Play,
-  Pause
+  Pause,
+  Pencil
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { formatVND } from "@/lib/utils";
@@ -47,8 +48,9 @@ export default function AdminPromotionsPage() {
   const [loading, setLoading] = useState(true);
   const [searchKeyword, setSearchKeyword] = useState("");
 
-  // Modal create
+  // Modal create/edit
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingPromotion, setEditingPromotion] = useState<PromotionItem | null>(null);
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [discountPercent, setDiscountPercent] = useState<number>(20);
   const [startAt, setStartAt] = useState<string>("");
@@ -84,6 +86,13 @@ export default function AdminPromotionsPage() {
     fetchData();
   }, []);
 
+  const toLocalDateTimeInput = (iso?: string | null) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+
   const openCreateModal = () => {
     // Thiết lập giờ bắt đầu mặc định là thời điểm hiện tại
     const now = new Date();
@@ -97,6 +106,7 @@ export default function AdminPromotionsPage() {
       .toISOString()
       .slice(0, 16);
 
+    setEditingPromotion(null);
     setSelectedCourseId(courses[0] ? String(courses[0].id) : "");
     setDiscountPercent(20);
     setStartAt(localStart);
@@ -105,7 +115,17 @@ export default function AdminPromotionsPage() {
     setModalOpen(true);
   };
 
-  const handleCreatePromotion = async (e: React.FormEvent) => {
+  const openEditModal = (promo: PromotionItem) => {
+    setEditingPromotion(promo);
+    setSelectedCourseId(String(promo.courseId));
+    setDiscountPercent(promo.discountPercent);
+    setStartAt(toLocalDateTimeInput(promo.startAt));
+    setEndAt(toLocalDateTimeInput(promo.endAt));
+    setFormError(null);
+    setModalOpen(true);
+  };
+
+  const handleSavePromotion = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -124,25 +144,44 @@ export default function AdminPromotionsPage() {
       return;
     }
 
-    const startInstant = new Date(startAt).toISOString();
-    const endInstant = endAt ? new Date(endAt).toISOString() : null;
-
-    if (endInstant && new Date(endInstant) <= new Date(startInstant)) {
-      setFormError("Thời gian kết thúc phải diễn ra sau thời gian bắt đầu");
+    const startDate = new Date(startAt);
+    if (Number.isNaN(startDate.getTime())) {
+      setFormError("Thời gian bắt đầu không hợp lệ");
       return;
+    }
+    const startInstant = startDate.toISOString();
+
+    let endInstant: string | null = null;
+    if (endAt) {
+      const endDate = new Date(endAt);
+      if (Number.isNaN(endDate.getTime())) {
+        setFormError("Thời gian kết thúc không hợp lệ");
+        return;
+      }
+      if (endDate <= startDate) {
+        setFormError("Thời gian kết thúc phải diễn ra sau thời gian bắt đầu");
+        return;
+      }
+      endInstant = endDate.toISOString();
     }
 
     setSubmitting(true);
     try {
-      await api.post("/services/course/api/promotions", {
+      const payload = {
         courseId: Number(selectedCourseId),
         discountPercent: Number(discountPercent),
         startAt: startInstant,
         endAt: endInstant,
-      });
-
-      toast.success("Kích hoạt chiến dịch khuyến mãi thành công!");
+      };
+      if (editingPromotion) {
+        await api.put(`/services/course/api/promotions/${editingPromotion.id}`, payload);
+        toast.success("Cập nhật chiến dịch khuyến mãi thành công!");
+      } else {
+        await api.post("/services/course/api/promotions", payload);
+        toast.success("Kích hoạt chiến dịch khuyến mãi thành công!");
+      }
       setModalOpen(false);
+      setEditingPromotion(null);
       fetchData();
     } catch (err: any) {
       setFormError(getErrorMessage(err));
@@ -449,6 +488,15 @@ export default function AdminPromotionsPage() {
 
                             <button
                               disabled={busyPromotionId === p.id}
+                              onClick={() => openEditModal(p)}
+                              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              title="Chỉnh sửa khuyến mãi"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              disabled={busyPromotionId === p.id}
                               onClick={() => handleDelete(p.id)}
                               className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Xóa khuyến mãi"
@@ -473,7 +521,9 @@ export default function AdminPromotionsPage() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-indigo-600" />
-                <h2 className="font-bold text-base text-slate-900">Thiết lập khuyến mãi Flash Sale</h2>
+                <h2 className="font-bold text-base text-slate-900">
+                  {editingPromotion ? "Chỉnh sửa chiến dịch khuyến mãi" : "Thiết lập khuyến mãi Flash Sale"}
+                </h2>
               </div>
               <button
                 onClick={() => setModalOpen(false)}
@@ -483,7 +533,7 @@ export default function AdminPromotionsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreatePromotion} className="space-y-4 text-xs" noValidate>
+            <form onSubmit={handleSavePromotion} className="space-y-4 text-xs" noValidate>
               {formError && (
                 <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
@@ -575,7 +625,7 @@ export default function AdminPromotionsPage() {
               </div>
 
               <p className="text-xs text-slate-600 leading-relaxed">
-                * Lưu ý: Khi kích hoạt đợt khuyến mãi này, hệ thống sẽ tự động chuyển các đợt khuyến mãi cũ của khóa học này sang trạng thái Tạm dừng để tránh xung đột giá.
+                * Lưu ý: Nếu cùng một khóa học có nhiều khuyến mãi đang hoạt động, hệ thống sẽ áp dụng mức giảm giá tốt nhất hoặc bạn có thể tạm dừng chiến dịch cũ thủ công.
               </p>
 
               {/* Actions */}
@@ -593,7 +643,7 @@ export default function AdminPromotionsPage() {
                   className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-md shadow-indigo-200 transition-colors"
                 >
                   <Check className="w-4 h-4" />
-                  <span>{submitting ? "Đang xử lý..." : "Kích hoạt khuyến mãi"}</span>
+                  <span>{submitting ? "Đang xử lý..." : editingPromotion ? "Lưu thay đổi" : "Kích hoạt khuyến mãi"}</span>
                 </button>
               </div>
             </form>

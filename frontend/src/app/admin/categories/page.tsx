@@ -132,7 +132,6 @@ export default function AdminCategoriesPage() {
       name: name.trim(),
       slug: slug.trim(),
       description: description.trim(),
-      parentId: parentId ? Number(parentId) : null,
       active: true,
     };
     if (editingCategory) {
@@ -278,10 +277,17 @@ export default function AdminCategoriesPage() {
                         </td>
                         <td className="py-3.5 px-4 text-slate-600 max-w-xs truncate">{c.description || "—"}</td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="inline-flex items-center whitespace-nowrap text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5" />
-                            <span>{c.active !== false && c.isActive !== false ? "Hoạt động" : "Tạm ẩn"}</span>
-                          </span>
+                          {c.active !== false && c.isActive !== false ? (
+                            <span className="inline-flex items-center whitespace-nowrap text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5" />
+                              <span>Hoạt động</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center whitespace-nowrap text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mr-1.5" />
+                              <span>Tạm ẩn</span>
+                            </span>
+                          )}
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1">

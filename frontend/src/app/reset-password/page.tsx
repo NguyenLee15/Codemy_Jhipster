@@ -21,8 +21,8 @@ function ResetPasswordForm() {
       setError("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.");
       return;
     }
-    if (password.length < 6 || password.length > 50) {
-      setError("Mật khẩu phải có từ 6 đến 50 ký tự.");
+    if (password.length < 8 || password.length > 100) {
+      setError("Mật khẩu phải có từ 8 đến 100 ký tự.");
       return;
     }
     if (password !== confirmPassword) {
@@ -57,10 +57,13 @@ function ResetPasswordForm() {
             type="password"
             autoComplete="new-password"
             required
-            minLength={6}
-            maxLength={50}
+            minLength={8}
+            maxLength={100}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              if (error) setError("");
+            }}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-normal"
           />
         </label>
@@ -70,10 +73,13 @@ function ResetPasswordForm() {
             type="password"
             autoComplete="new-password"
             required
-            minLength={6}
-            maxLength={50}
+            minLength={8}
+            maxLength={100}
             value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.target.value)}
+            onChange={(event) => {
+              setConfirmPassword(event.target.value);
+              if (error) setError("");
+            }}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-normal"
           />
         </label>

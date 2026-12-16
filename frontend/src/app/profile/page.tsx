@@ -69,9 +69,11 @@ export default function ProfilePage() {
       const lastName = parts.slice(1).join(" ") || "";
       await api.post("/services/uaa/api/account", {
         login: user?.login,
-        firstName,
-        lastName,
+        firstName: firstName.slice(0, 50),
+        lastName: lastName.slice(0, 50),
         email: user?.email,
+        langKey: "vi",
+        ...(user?.avatarUrl ? { imageUrl: user.avatarUrl } : {}),
       });
       await refreshUser();
       setProfileSuccess("Cập nhật thông tin tài khoản thành công!");
@@ -94,8 +96,8 @@ export default function ProfilePage() {
 
     if (!newPassword) {
       errors.newPassword = "Vui lòng nhập mật khẩu mới";
-    } else if (newPassword.length < 6) {
-      errors.newPassword = "Mật khẩu mới phải có tối thiểu 6 ký tự";
+    } else if (newPassword.length < 8 || newPassword.length > 100) {
+      errors.newPassword = "Mật khẩu mới phải có từ 8 đến 100 ký tự";
     }
 
     if (!confirmPassword) {
@@ -124,7 +126,7 @@ export default function ProfilePage() {
     } catch (err: any) {
       const msg = getErrorMessage(err);
       setPasswordError(msg);
-      setPasswordFieldErrors({ currentPassword: msg });
+      setPasswordFieldErrors({});
     } finally {
       setSavingPassword(false);
     }
@@ -192,7 +194,7 @@ export default function ProfilePage() {
                   <p className="text-xs text-slate-400">{user.email}</p>
                   <span className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[10px]">
                     <Shield className="w-3 h-3" />
-                    <span>{user.role}</span>
+                    <span>{user.role === "ADMIN" ? "Quản trị viên" : "Học viên"}</span>
                   </span>
                 </div>
               </div>
@@ -253,6 +255,7 @@ export default function ProfilePage() {
                         ? "bg-red-50/20 border border-red-400 text-red-900 focus:border-red-500 focus:ring-red-500/20"
                         : "bg-white border border-slate-200 text-slate-900 focus:border-indigo-500 focus:ring-indigo-500/20"
                     }`}
+                    maxLength={100}
                     required
                   />
                 </div>
@@ -324,7 +327,8 @@ export default function ProfilePage() {
                           ? "bg-red-50/20 border border-red-400 text-red-900 focus:border-red-500 focus:ring-red-500/20"
                           : "bg-white border border-slate-200 text-slate-900 focus:border-indigo-500 focus:ring-indigo-500/20"
                       }`}
-                      required
+                      maxLength={100}
+                    required
                     />
                     <button
                       type="button"
@@ -349,7 +353,7 @@ export default function ProfilePage() {
                   <div className="relative">
                     <input
                       type={showNewPassword ? "text" : "password"}
-                      placeholder="Tối thiểu 6 ký tự"
+                      placeholder="Từ 8 đến 100 ký tự"
                       value={newPassword}
                       onChange={(e) => {
                         setNewPassword(e.target.value);
@@ -363,7 +367,8 @@ export default function ProfilePage() {
                           ? "bg-red-50/20 border border-red-400 text-red-900 focus:border-red-500 focus:ring-red-500/20"
                           : "bg-white border border-slate-200 text-slate-900 focus:border-indigo-500 focus:ring-indigo-500/20"
                       }`}
-                      required
+                      maxLength={100}
+                    required
                     />
                     <button
                       type="button"
@@ -402,7 +407,8 @@ export default function ProfilePage() {
                           ? "bg-red-50/20 border border-red-400 text-red-900 focus:border-red-500 focus:ring-red-500/20"
                           : "bg-white border border-slate-200 text-slate-900 focus:border-indigo-500 focus:ring-indigo-500/20"
                       }`}
-                      required
+                      maxLength={100}
+                    required
                     />
                     <button
                       type="button"

@@ -5,6 +5,8 @@ import com.codemy.course.module.course.service.dto.CoursePromotionDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.Optional;
+
 /**
  * Service quản lý chương trình khuyến mãi của khóa học.
  */
@@ -24,6 +26,16 @@ public interface CoursePromotionService {
      * Lấy danh sách tất cả khuyến mãi có phân trang.
      */
     Page<CoursePromotionDTO> findAll(Pageable pageable);
+
+    /**
+     * Lấy chi tiết chiến dịch khuyến mãi theo ID.
+     */
+    Optional<CoursePromotionDTO> findOne(Long id);
+
+    /**
+     * Cập nhật thông tin chiến dịch khuyến mãi.
+     */
+    CoursePromotionDTO update(Long id, CoursePromotionDTO dto);
 
     /**
      * Cập nhật trạng thái của chương trình khuyến mãi.

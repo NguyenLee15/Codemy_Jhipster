@@ -20,6 +20,10 @@ import java.util.Optional;
 @Repository
 public interface CourseRepository extends JpaRepository<Course, Long> {
 
+    @Override
+    @EntityGraph(attributePaths = "category")
+    Page<Course> findAll(Pageable pageable);
+
     /**
      * Lấy danh sách khóa học theo trạng thái (kèm thông tin danh mục).
      */

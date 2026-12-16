@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -86,6 +87,58 @@ public class CoursePromotionServiceImpl implements CoursePromotionService {
     @Transactional(readOnly = true)
     public Page<CoursePromotionDTO> findAll(Pageable pageable) {
         return promotionRepository.findAll(pageable).map(this::toDto);
+    }
+
+    /**
+     * Lấy chi tiết chiến dịch khuyến mãi theo ID.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CoursePromotionDTO> findOne(Long id) {
+        return promotionRepository.findById(id).map(this::toDto);
+    }
+
+    /**
+     * Cập nhật thông tin chiến dịch khuyến mãi.
+     */
+    @Override
+    @Transactional
+    public CoursePromotionDTO update(Long id, CoursePromotionDTO dto) {
+        if (dto.getStartAt() == null || (dto.getEndAt() != null && !dto.getEndAt().isAfter(dto.getStartAt()))) {
+            throw new DomainAlertException("Thời gian kết thúc phải sau thời gian bắt đầu", ENTITY_NAME, "invaliddaterange");
+        }
+        CoursePromotion entity = promotionRepository.findById(id)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy chiến dịch khuyến mãi", ENTITY_NAME, "promotionnotfound"));
+
+        CourseAccessSupport.assertCanModify(
+            entity.getCourse(),
+            ENTITY_NAME,
+            "Bạn không có quyền chỉnh sửa khuyến mãi cho khóa học này",
+            courseAccessPolicy,
+            userDirectoryPort
+        );
+
+        Course targetCourse = entity.getCourse();
+        if (dto.getCourseId() != null && !dto.getCourseId().equals(targetCourse.getId())) {
+            targetCourse = courseRepository.findById(dto.getCourseId())
+                .orElseThrow(() -> new DomainAlertException("Không tìm thấy khóa học", ENTITY_NAME, "coursenotfound"));
+            CourseAccessSupport.assertCanModify(
+                targetCourse,
+                ENTITY_NAME,
+                "Bạn không có quyền tạo khuyến mãi cho khóa học này",
+                courseAccessPolicy,
+                userDirectoryPort
+            );
+        }
+
+        entity.setCourse(targetCourse);
+        entity.setDiscountPercent(dto.getDiscountPercent());
+        entity.setStartAt(dto.getStartAt());
+        entity.setEndAt(dto.getEndAt());
+        if (dto.getStatus() != null) {
+            entity.setStatus(dto.getStatus());
+        }
+        return toDto(promotionRepository.save(entity));
     }
 
     /**

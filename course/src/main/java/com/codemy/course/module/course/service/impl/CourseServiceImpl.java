@@ -16,6 +16,7 @@ import com.codemy.course.module.learning.port.EnrollmentQueryPort;
 import com.codemy.course.module.shared.exception.DomainAlertException;
 import com.codemy.course.module.shared.port.UserDirectoryPort;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -69,6 +70,9 @@ public class CourseServiceImpl implements CourseService {
         }
         Course existing = courseRepository.findById(dto.getId())
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy khóa học", ENTITY_NAME, "notfound"));
+        if (dto.getVersion() != null && !dto.getVersion().equals(existing.getVersion())) {
+            throw new ConcurrencyFailureException("Khóa học vừa được cập nhật bởi người khác");
+        }
         existing.setCategory(category);
         existing.setTitle(dto.getTitle());
         existing.setSlug(dto.getSlug());
@@ -92,7 +96,31 @@ public class CourseServiceImpl implements CourseService {
     @Override
     @Transactional(readOnly = true)
     public Page<CourseDTO> findPublished(Pageable pageable) {
-        Page<Course> page = courseRepository.findAllByStatus(CourseStatus.PUBLISHED, pageable);
+        return enrichPage(courseRepository.findAllByStatus(CourseStatus.PUBLISHED, pageable));
+    }
+
+    /**
+     * Lấy danh sách tất cả khóa học (kể cả DRAFT/ARCHIVED) cho trang quản trị.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Page<CourseDTO> findAll(Pageable pageable) {
+        return enrichPage(courseRepository.findAll(pageable));
+    }
+
+    /**
+     * Xóa mềm khóa học theo ID.
+     */
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        Course existing = courseRepository.findById(id)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy khóa học", ENTITY_NAME, "notfound"));
+        existing.setDeletedAt(Instant.now());
+        courseRepository.save(existing);
+    }
+
+    private Page<CourseDTO> enrichPage(Page<Course> page) {
         List<Long> courseIds = page.getContent().stream().map(Course::getId).collect(Collectors.toList());
         if (courseIds.isEmpty()) {
             return page.map(courseMapper::toDto);

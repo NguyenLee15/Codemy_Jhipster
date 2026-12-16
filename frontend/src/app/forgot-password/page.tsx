@@ -28,7 +28,9 @@ export default function ForgotPasswordPage() {
     setError(null);
 
     try {
-      await api.post("/services/uaa/api/account/reset-password/init", { email: cleanEmail });
+      await api.post("/services/uaa/api/account/reset-password/init", cleanEmail, {
+        headers: { "Content-Type": "text/plain" },
+      });
       setSent(true);
       toast.success("Đã gửi hướng dẫn đặt lại mật khẩu!");
     } catch (err) {

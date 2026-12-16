@@ -27,8 +27,11 @@ import java.util.UUID;
 
 import static org.mockito.Mockito.when;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @AutoConfigureMockMvc
@@ -104,5 +107,53 @@ class CourseSecurityIT {
 
         mockMvc.perform(get("/api/enrollments/my"))
             .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", authorities = "ROLE_ADMIN")
+    void should_allowAdminCourseAndCategoryCrud() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        Category category = new Category();
+        category.setName("AdminCat-" + suffix);
+        category.setSlug("admin-cat-" + suffix);
+        category = categoryRepository.saveAndFlush(category);
+
+        String catUpdateBody = "{\"name\":\"UpdatedCat-" + suffix + "\",\"slug\":\"admin-cat-" + suffix
+            + "\",\"description\":\"Mo ta moi\",\"active\":true}";
+        mockMvc.perform(put("/api/categories/" + category.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(catUpdateBody))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.description").value("Mo ta moi"));
+
+        Course draft = new Course();
+        draft.setCategory(category);
+        draft.setInstructorId(1L);
+        draft.setTitle("Admin Draft");
+        draft.setSlug("admin-draft-" + suffix);
+        draft.setPrice(BigDecimal.TEN);
+        draft.setLevel(CourseLevel.ALL_LEVELS);
+        draft.setStatus(CourseStatus.DRAFT);
+        draft = courseRepository.saveAndFlush(draft);
+
+        mockMvc.perform(get("/api/courses/admin?page=0&size=20"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.[*].slug").value(org.hamcrest.Matchers.hasItem("admin-draft-" + suffix)));
+
+        String courseUpdateBody = "{\"categoryId\":" + category.getId()
+            + ",\"title\":\"Updated Course\",\"slug\":\"admin-draft-" + suffix
+            + "\",\"price\":100.00,\"level\":\"BEGINNER\",\"status\":\"PUBLISHED\"}";
+        mockMvc.perform(put("/api/courses/" + draft.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(courseUpdateBody))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title").value("Updated Course"))
+            .andExpect(jsonPath("$.version").isNumber());
+
+        mockMvc.perform(delete("/api/courses/" + draft.getId()))
+            .andExpect(status().isNoContent());
+
+        mockMvc.perform(delete("/api/categories/" + category.getId()))
+            .andExpect(status().isNoContent());
     }
 }

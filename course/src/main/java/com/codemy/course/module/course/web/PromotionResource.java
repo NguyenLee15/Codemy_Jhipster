@@ -5,6 +5,7 @@ import com.codemy.course.module.course.service.CoursePromotionService;
 import com.codemy.course.module.course.service.dto.CoursePromotionDTO;
 import com.codemy.course.security.AuthoritiesConstants;
 import io.github.jhipster.web.util.PaginationUtil;
+import io.github.jhipster.web.util.ResponseUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,6 +40,19 @@ public class PromotionResource {
         Page<CoursePromotionDTO> page = coursePromotionService.findAll(pageable);
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<CoursePromotionDTO> getPromotion(@PathVariable Long id) {
+        return ResponseUtil.wrapOrNotFound(coursePromotionService.findOne(id));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<CoursePromotionDTO> updatePromotion(
+        @PathVariable Long id,
+        @Valid @RequestBody CoursePromotionDTO dto
+    ) {
+        return ResponseEntity.ok(coursePromotionService.update(id, dto));
     }
 
     @PostMapping
