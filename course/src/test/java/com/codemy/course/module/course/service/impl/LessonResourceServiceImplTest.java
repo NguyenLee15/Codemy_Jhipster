@@ -142,7 +142,7 @@ class LessonResourceServiceImplTest {
         LessonResource resource = buildResource(lesson);
         UserBasicInfo admin = new UserBasicInfo(1L, "admin", "A", "D", "a@codemy.vn", Set.of("ROLE_ADMIN"));
 
-        when(lessonResourceRepository.findById(200L)).thenReturn(Optional.of(resource));
+        when(lessonResourceRepository.findOneWithCourseById(200L)).thenReturn(Optional.of(resource));
         when(userDirectoryPort.findByLogin("admin")).thenReturn(Optional.of(admin));
         when(courseAccessPolicy.canModify(lesson.getSection().getCourse(), 1L, true)).thenReturn(true);
         when(lessonResourceRepository.save(any(LessonResource.class))).thenAnswer(inv -> inv.getArgument(0));

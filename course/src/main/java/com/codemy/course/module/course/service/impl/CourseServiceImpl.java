@@ -149,6 +149,7 @@ public class CourseServiceImpl implements CourseService {
         Course existing = courseRepository.findById(id)
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy khóa học", ENTITY_NAME, "notfound"));
         existing.setDeletedAt(Instant.now());
+        existing.setSlug(existing.getSlug() + "-deleted-" + id);
         courseRepository.save(existing);
     }
 

@@ -85,7 +85,7 @@ public class LessonResourceServiceImpl implements LessonResourceService {
     @Override
     @Transactional
     public LessonResourceDTO update(Long id, LessonResourceDTO dto) {
-        LessonResource entity = lessonResourceRepository.findById(id)
+        LessonResource entity = lessonResourceRepository.findOneWithCourseById(id)
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy tài nguyên bài học", ENTITY_NAME, "notfound"));
         Course course = entity.getLesson().getSection().getCourse();
 
@@ -109,7 +109,7 @@ public class LessonResourceServiceImpl implements LessonResourceService {
     @Override
     @Transactional
     public void delete(Long id) {
-        LessonResource entity = lessonResourceRepository.findById(id)
+        LessonResource entity = lessonResourceRepository.findOneWithCourseById(id)
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy tài nguyên bài học", ENTITY_NAME, "notfound"));
         Course course = entity.getLesson().getSection().getCourse();
 

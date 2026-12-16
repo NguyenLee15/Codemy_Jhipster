@@ -104,7 +104,11 @@ export default function AdminEnrollmentsPage() {
       await api.post(`/services/course/api/enrollments/admin?userId=${encodeURIComponent(userId.trim())}&courseId=${encodeURIComponent(courseId.trim())}`);
       toast.success("Đã cấp quyền học thành công!");
       setModalOpen(false);
-      void fetchEnrollments(0);
+      if (page !== 0) {
+        setPage(0);
+      } else {
+        void fetchEnrollments(0);
+      }
     } catch (err) {
       setFormError(getErrorMessage(err));
     } finally {

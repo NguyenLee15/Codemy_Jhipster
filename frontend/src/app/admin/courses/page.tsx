@@ -315,11 +315,7 @@ export default function AdminCoursesPage() {
                 <button
                   type="button"
                   disabled={page === 0}
-                  onClick={() => {
-                    const next = Math.max(0, page - 1);
-                    setPage(next);
-                    void fetchCourses(next);
-                  }}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 disabled:opacity-40"
                 >
                   Trang trước
@@ -327,11 +323,7 @@ export default function AdminCoursesPage() {
                 <button
                   type="button"
                   disabled={(page + 1) * pageSize >= totalItems}
-                  onClick={() => {
-                    const next = page + 1;
-                    setPage(next);
-                    void fetchCourses(next);
-                  }}
+                  onClick={() => setPage((p) => p + 1)}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 disabled:opacity-40"
                 >
                   Trang sau

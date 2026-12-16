@@ -76,6 +76,7 @@ public class CategoryServiceImpl implements CategoryService {
         Category existing = categoryRepository.findById(id)
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy danh mục khóa học", ENTITY_NAME, "notfound"));
         existing.setDeletedAt(Instant.now());
+        existing.setSlug(existing.getSlug() + "-deleted-" + id);
         categoryRepository.save(existing);
     }
 }

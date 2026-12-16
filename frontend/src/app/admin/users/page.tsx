@@ -123,7 +123,7 @@ export default function AdminUsersPage() {
     setFormEmail(u.email || "");
     setFormFirstName(u.firstName || "");
     setFormLastName(u.lastName || "");
-    setFormRole(u.role === "ADMIN" ? "ROLE_ADMIN" : "ROLE_USER");
+    setFormRole(u.role === "ADMIN" || u.role === "ROLE_ADMIN" ? "ROLE_ADMIN" : "ROLE_USER");
     setFormActivated(u.status !== "BANNED" && u.activated !== false);
     setFormError(null);
     setModalOpen(true);
@@ -230,7 +230,10 @@ export default function AdminUsersPage() {
         </div>
         <select
           value={role}
-          onChange={(e) => setRole(e.target.value)}
+          onChange={(e) => {
+            setRole(e.target.value);
+            setPage(0);
+          }}
           className="w-full sm:w-44 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
           aria-label="Lọc theo vai trò"
         >

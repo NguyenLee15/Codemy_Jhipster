@@ -377,7 +377,7 @@ export default function AdminCurriculumPage() {
         await api.put(`/services/course/api/lessons/${editingLesson.id}`, {
           title: lessonTitle.trim(),
           description: lessonDescription.trim() || "",
-          videoUrl: lessonUrl.trim() || "",
+          videoUrl: lessonType === "VIDEO" ? (lessonUrl.trim() || "") : "",
           durationSeconds,
           orderIndex: editingLesson.orderIndex,
           freePreview: lessonFree,
@@ -389,7 +389,7 @@ export default function AdminCurriculumPage() {
         await api.post(`/services/course/api/sections/${activeSectionId}/lessons`, {
           title: lessonTitle.trim(),
           description: lessonDescription.trim() || "",
-          videoUrl: lessonUrl.trim() || "",
+          videoUrl: lessonType === "VIDEO" ? (lessonUrl.trim() || "") : "",
           durationSeconds,
           orderIndex: nextOrder,
           freePreview: lessonFree,

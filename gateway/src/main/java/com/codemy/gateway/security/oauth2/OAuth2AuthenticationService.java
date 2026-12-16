@@ -4,6 +4,7 @@ import io.github.jhipster.security.PersistentTokenCache;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.oauth2.common.DefaultOAuth2AccessToken;
 import org.springframework.security.oauth2.common.OAuth2AccessToken;
 import org.springframework.web.client.HttpClientErrorException;
 
@@ -60,17 +61,22 @@ public class OAuth2AuthenticationService {
     public ResponseEntity<OAuth2AccessToken> authenticate(HttpServletRequest request, HttpServletResponse response,
                                                           Map<String, String> params) {
         try {
-            String username = params.get("username");
-            String password = params.get("password");
+            String username = params != null ? params.get("username") : null;
+            String password = params != null ? params.get("password") : null;
+            if (username == null || username.trim().isEmpty() || password == null || password.isEmpty()) {
+                throw new BadCredentialsException("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu");
+            }
             boolean rememberMe = Boolean.parseBoolean(params.get("rememberMe"));
-            OAuth2AccessToken accessToken = authorizationClient.sendPasswordGrant(username, password);
+            OAuth2AccessToken accessToken = authorizationClient.sendPasswordGrant(username.trim(), password);
             OAuth2Cookies cookies = new OAuth2Cookies();
             cookieHelper.createCookies(request, accessToken, rememberMe, cookies);
             cookies.addCookiesTo(response);
             if (log.isDebugEnabled()) {
-                log.debug("successfully authenticated user {}", params.get("username"));
+                log.debug("successfully authenticated user {}", username.trim());
             }
-            return ResponseEntity.ok(accessToken);
+            DefaultOAuth2AccessToken sanitizedToken = new DefaultOAuth2AccessToken(accessToken);
+            sanitizedToken.setRefreshToken(null);
+            return ResponseEntity.ok(sanitizedToken);
         } catch (HttpClientErrorException ex) {
             log.error("failed to get OAuth2 tokens from UAA", ex);
             throw new BadCredentialsException("Email hoặc mật khẩu không đúng");
