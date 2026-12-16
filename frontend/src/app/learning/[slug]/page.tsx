@@ -206,29 +206,78 @@ export default function LearningPlayerPage() {
   const [mobileCurriculumOpen, setMobileCurriculumOpen] = useState(false);
   const mobileCurriculumTriggerRef = useRef<HTMLButtonElement | null>(null);
   const mobileCurriculumCloseRef = useRef<HTMLButtonElement | null>(null);
+  const mobileCurriculumDrawerRef = useRef<HTMLElement | null>(null);
+  const drawerWasOpenRef = useRef(false);
   const [loading, setLoading] = useState(true);
   const [focusMode, setFocusMode] = useState(false);
+  const focusModeRef = useRef(focusMode);
+  focusModeRef.current = focusMode;
   const [activeTab, setActiveTab] = useState<"content" | "resources" | "notes" | "review">("content");
 
   useEffect(() => {
-    if (focusMode) {
-      setMobileCurriculumOpen(false);
+    const drawerIsOpen = mobileCurriculumOpen && !focusMode;
+    if (!drawerIsOpen) {
+      if (drawerWasOpenRef.current) {
+        drawerWasOpenRef.current = false;
+        if (!focusMode) mobileCurriculumTriggerRef.current?.focus();
+      }
+      if (focusMode && mobileCurriculumOpen) setMobileCurriculumOpen(false);
       return;
     }
 
-    if (mobileCurriculumOpen) {
-      mobileCurriculumCloseRef.current?.focus();
-      const handleKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape") {
-          setMobileCurriculumOpen(false);
-        }
-      };
+    drawerWasOpenRef.current = true;
+    const drawer = mobileCurriculumDrawerRef.current;
+    if (!drawer) return;
 
-      window.addEventListener("keydown", handleKeyDown);
-      return () => window.removeEventListener("keydown", handleKeyDown);
-    }
+    const previousBodyOverflow = document.body.style.overflow;
+    const trigger = mobileCurriculumTriggerRef.current;
+    document.body.style.overflow = "hidden";
 
-    mobileCurriculumTriggerRef.current?.focus();
+    const getFocusableElements = () =>
+      Array.from(
+        drawer.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((element) => element.getClientRects().length > 0);
+
+    (mobileCurriculumCloseRef.current ?? getFocusableElements()[0] ?? drawer).focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMobileCurriculumOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusableElements = getFocusableElements();
+      if (focusableElements.length === 0) {
+        event.preventDefault();
+        drawer.focus();
+        return;
+      }
+
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+      const activeElement = document.activeElement;
+      if (event.shiftKey && (activeElement === firstElement || !drawer.contains(activeElement))) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (!event.shiftKey && (activeElement === lastElement || !drawer.contains(activeElement))) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+      drawerWasOpenRef.current = false;
+      if (!focusModeRef.current && trigger?.isConnected) {
+        trigger.focus();
+      }
+    };
   }, [focusMode, mobileCurriculumOpen]);
 
   // Lesson resources & notes state
@@ -693,7 +742,7 @@ export default function LearningPlayerPage() {
           <div key={section.sectionId} className="bg-slate-900/50">
             <button
               onClick={() => toggleSection(section.sectionId)}
-              className="w-full flex items-center justify-between p-3.5 text-left text-xs font-semibold text-gray-300 hover:bg-slate-800/80 transition-colors"
+              className="w-full flex items-center justify-between p-3.5 text-left text-xs font-semibold text-gray-300 hover:bg-slate-800/80 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-inset"
             >
               <div>
                 <span className="text-indigo-400 font-bold">Chương {idx + 1}: </span>
@@ -722,7 +771,7 @@ export default function LearningPlayerPage() {
                         type="button"
                         aria-label={lesson.completed ? `Bỏ đánh dấu hoàn thành ${lesson.title}` : `Đánh dấu hoàn thành ${lesson.title}`}
                         onClick={() => toggleComplete(lesson)}
-                        className="mt-0.5 text-gray-400 hover:text-emerald-400 transition-colors flex-shrink-0"
+                        className="mt-0.5 text-gray-400 hover:text-emerald-400 transition-colors flex-shrink-0 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
                       >
                         {lesson.completed ? (
                           <CheckCircle2 className="w-4 h-4 text-emerald-400 fill-emerald-400/20" />
@@ -1216,10 +1265,12 @@ export default function LearningPlayerPage() {
             tabIndex={-1}
           />
           <section
+            ref={mobileCurriculumDrawerRef}
             id="mobile-curriculum-dialog"
             role="dialog"
             aria-modal="true"
             aria-label="Mục lục khóa học"
+            tabIndex={-1}
             className="absolute inset-x-0 bottom-0 max-h-[85vh] rounded-t-2xl bg-slate-900 border-t border-gray-700 shadow-2xl flex flex-col overflow-hidden"
           >
             <div className="flex items-center justify-between p-4 border-b border-gray-800 bg-slate-800">
