@@ -103,6 +103,14 @@ export default function MyCoursesPage() {
   const continueCourse = filteredCourses.find(
     (course) => course.progressPercent > 0 && course.progressPercent < 100
   );
+  const gridCourses = continueCourse
+    ? filteredCourses.filter((course) => course.id !== continueCourse.id)
+    : filteredCourses;
+  const clampedProgress = (progress: number) =>
+    Number.isFinite(progress) ? Math.min(100, Math.max(0, progress)) : 0;
+  const continueCourseProgress = continueCourse
+    ? clampedProgress(continueCourse.progressPercent)
+    : 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -220,20 +228,20 @@ export default function MyCoursesPage() {
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-slate-500">Tiến độ bài học</span>
                   <span className="font-bold tabular-nums text-slate-900">
-                    {Math.round(continueCourse.progressPercent)}%
+                    {Math.round(continueCourseProgress)}%
                   </span>
                 </div>
                 <div
                   className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
                   role="progressbar"
-                  aria-valuenow={Math.round(Math.min(100, Math.max(0, continueCourse.progressPercent)))}
+                  aria-valuenow={Math.round(continueCourseProgress)}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-label={`Tiến độ ${continueCourse.courseTitle}`}
                 >
                   <div
                     className="h-full rounded-full bg-indigo-600 transition-all duration-500"
-                    style={{ width: `${Math.min(100, Math.max(0, continueCourse.progressPercent))}%` }}
+                    style={{ width: `${continueCourseProgress}%` }}
                   />
                 </div>
               </div>
@@ -248,9 +256,10 @@ export default function MyCoursesPage() {
           </section>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredCourses.map((item) => {
-            const isCompleted = item.progressPercent >= 100;
-            const isZero = item.progressPercent === 0;
+          {gridCourses.map((item) => {
+            const progress = clampedProgress(item.progressPercent);
+            const isCompleted = progress >= 100;
+            const isZero = progress === 0;
             const ctaText = isCompleted 
               ? "Xem lại khóa học" 
               : isZero 
@@ -298,13 +307,13 @@ export default function MyCoursesPage() {
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-slate-400 font-medium">Tiến độ bài học</span>
                         <span className="font-bold text-slate-900 tabular-nums">
-                          {Math.round(item.progressPercent)}%
+                          {Math.round(progress)}%
                         </span>
                       </div>
                       <div
                         className="w-full h-2 bg-slate-100 rounded-full overflow-hidden"
                         role="progressbar"
-                        aria-valuenow={Math.round(Math.min(100, Math.max(0, item.progressPercent)))}
+                        aria-valuenow={Math.round(progress)}
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-label={`Tiến độ ${item.courseTitle}`}
@@ -313,7 +322,7 @@ export default function MyCoursesPage() {
                           className={`h-full transition-all duration-500 rounded-full ${
                             isCompleted ? "bg-emerald-500" : "bg-indigo-600"
                           }`}
-                          style={{ width: `${Math.min(100, Math.max(0, item.progressPercent))}%` }}
+                          style={{ width: `${progress}%` }}
                         />
                       </div>
                     </div>
