@@ -94,7 +94,7 @@ class CourseSecurityIT {
         draft = courseRepository.saveAndFlush(draft);
 
         mockMvc.perform(get("/api/courses/" + draft.getId()))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isForbidden());
     }
 
     @Test

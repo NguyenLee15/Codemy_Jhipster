@@ -79,6 +79,51 @@ public class LessonResourceServiceImpl implements LessonResourceService {
         return lessonResourceRepository.findAllByLessonId(lessonId, pageable).map(this::toDto);
     }
 
+    /**
+     * Cập nhật thông tin tài nguyên đính kèm của bài học.
+     */
+    @Override
+    @Transactional
+    public LessonResourceDTO update(Long id, LessonResourceDTO dto) {
+        LessonResource entity = lessonResourceRepository.findById(id)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy tài nguyên bài học", ENTITY_NAME, "notfound"));
+        Course course = entity.getLesson().getSection().getCourse();
+
+        CourseAccessSupport.assertCanModify(
+            course,
+            ENTITY_NAME,
+            "Bạn không có quyền chỉnh sửa tài nguyên bài học này",
+            courseAccessPolicy,
+            userDirectoryPort
+        );
+
+        entity.setTitle(dto.getTitle());
+        entity.setResourceUrl(dto.getResourceUrl());
+        entity.setResourceType(dto.getResourceType());
+        return toDto(lessonResourceRepository.save(entity));
+    }
+
+    /**
+     * Xóa tài nguyên đính kèm của bài học.
+     */
+    @Override
+    @Transactional
+    public void delete(Long id) {
+        LessonResource entity = lessonResourceRepository.findById(id)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy tài nguyên bài học", ENTITY_NAME, "notfound"));
+        Course course = entity.getLesson().getSection().getCourse();
+
+        CourseAccessSupport.assertCanModify(
+            course,
+            ENTITY_NAME,
+            "Bạn không có quyền xóa tài nguyên bài học này",
+            courseAccessPolicy,
+            userDirectoryPort
+        );
+
+        lessonResourceRepository.delete(entity);
+    }
+
     private boolean isEnrolledLearner(Long courseId) {
         if (!SecurityUtils.isAuthenticated()) {
             return false;

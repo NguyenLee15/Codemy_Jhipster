@@ -7,6 +7,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.validation.BindingResult;
@@ -139,6 +141,42 @@ public class ExceptionTranslator implements ProblemHandling, SecurityAdviceTrait
         return create(ex, problem, request);
     }
 
+    @ExceptionHandler
+    public ResponseEntity<Problem> handleDataIntegrityViolation(DataIntegrityViolationException ex, NativeWebRequest request) {
+        Problem problem = Problem.builder()
+            .withStatus(Status.CONFLICT)
+            .withTitle("Data integrity violation")
+            .withDetail("Dữ liệu bị trùng lặp hoặc vi phạm ràng buộc toàn vẹn")
+            .with(MESSAGE_KEY, "error.dataIntegrityViolation")
+            .build();
+        return create(ex, problem, request);
+    }
+
+    @ExceptionHandler
+    public ResponseEntity<Problem> handlePropertyReference(PropertyReferenceException ex, NativeWebRequest request) {
+        Problem problem = Problem.builder()
+            .withStatus(Status.BAD_REQUEST)
+            .withTitle("Invalid sort property")
+            .withDetail("Thuộc tính sắp xếp không hợp lệ")
+            .with(MESSAGE_KEY, "error.invalidSort")
+            .build();
+        return create(ex, problem, request);
+    }
+
+    @ExceptionHandler(com.codemy.uaa.web.rest.AccountResource.AccountResourceException.class)
+    public ResponseEntity<Problem> handleAccountResourceException(
+        com.codemy.uaa.web.rest.AccountResource.AccountResourceException ex,
+        NativeWebRequest request
+    ) {
+        Problem problem = Problem.builder()
+            .withStatus(Status.BAD_REQUEST)
+            .withTitle("Account Error")
+            .withDetail(ex.getMessage())
+            .with(MESSAGE_KEY, "error.account")
+            .build();
+        return create(ex, problem, request);
+    }
+
     @Override
     public ProblemBuilder prepare(@Nonnull final Throwable throwable, @Nonnull final StatusType status, @Nonnull final URI type) {
         Collection<String> activeProfiles = Arrays.asList(env.getActiveProfiles());
@@ -150,7 +188,7 @@ public class ExceptionTranslator implements ProblemHandling, SecurityAdviceTrait
             if (throwable instanceof DataAccessException) {
                 return buildProblem(type, status, "Failure during data access", throwable);
             }
-            if (containsPackageName(throwable.getMessage())) {
+            if (containsPackageName(throwable.getMessage()) || status.getStatusCode() >= 500) {
                 return buildProblem(type, status, "Unexpected runtime exception", throwable);
             }
         }

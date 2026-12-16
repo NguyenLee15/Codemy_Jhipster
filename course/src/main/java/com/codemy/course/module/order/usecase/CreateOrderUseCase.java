@@ -145,6 +145,25 @@ public class CreateOrderUseCase {
         return orderDtoMapper.toDto(order, paidAt);
     }
 
+    @Transactional
+    public OrderDTO cancelOrder(String orderCode) {
+        UserBasicInfo user = resolveCurrentUser();
+        boolean isAdmin = SecurityUtils.isCurrentUserInRole(AuthoritiesConstants.ADMIN);
+
+        Order order = orderRepository.findOneWithItemsByOrderCode(orderCode)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy đơn hàng", ENTITY_NAME, "notfound"));
+
+        if (!orderAccessPolicy.canView(order, user.getId(), isAdmin)) {
+            throw new DomainAlertException("Bạn không có quyền hủy đơn hàng này", ENTITY_NAME, "forbidden");
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new DomainAlertException("Chỉ có thể hủy đơn hàng đang chờ thanh toán", ENTITY_NAME, "cannotcancel");
+        }
+        order.setStatus(OrderStatus.CANCELLED);
+        Order saved = orderRepository.save(order);
+        return orderDtoMapper.toDto(saved, null);
+    }
+
     private UserBasicInfo resolveCurrentUser() {
         String login = SecurityUtils.getCurrentUserLogin()
             .orElseThrow(() -> new DomainAlertException("Vui lòng đăng nhập để tiếp tục", ENTITY_NAME, "unauthenticated"));

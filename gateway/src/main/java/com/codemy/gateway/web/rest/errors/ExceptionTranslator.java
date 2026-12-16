@@ -8,12 +8,15 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageConversionException;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.core.env.Environment;
 import org.zalando.problem.DefaultProblem;
@@ -48,7 +51,7 @@ public class ExceptionTranslator implements ProblemHandling, SecurityAdviceTrait
     private static final String PATH_KEY = "path";
     private static final String VIOLATIONS_KEY = "violations";
 
-    @Value("${jhipster.clientApp.name}")
+    @Value("${jhipster.clientApp.name:gatewayApp}")
     private String applicationName;
 
     private final Environment env;
@@ -65,11 +68,12 @@ public class ExceptionTranslator implements ProblemHandling, SecurityAdviceTrait
         if (!(problem instanceof ConstraintViolationProblem || problem instanceof DefaultProblem)) {
             return entity;
         }
+        HttpServletRequest nativeRequest = request.getNativeRequest(HttpServletRequest.class);
         ProblemBuilder builder = Problem.builder()
             .withType(Problem.DEFAULT_TYPE.equals(problem.getType()) ? ErrorConstants.DEFAULT_TYPE : problem.getType())
             .withStatus(problem.getStatus())
             .withTitle(problem.getTitle())
-            .with(PATH_KEY, request.getNativeRequest(HttpServletRequest.class).getRequestURI());
+            .with(PATH_KEY, nativeRequest != null ? nativeRequest.getRequestURI() : "");
 
         if (problem instanceof ConstraintViolationProblem) {
             builder
@@ -119,6 +123,28 @@ public class ExceptionTranslator implements ProblemHandling, SecurityAdviceTrait
         return create(ex, problem, request);
     }
 
+    @ExceptionHandler
+    public ResponseEntity<Problem> handleDataIntegrityViolation(DataIntegrityViolationException ex, NativeWebRequest request) {
+        Problem problem = Problem.builder()
+            .withStatus(Status.CONFLICT)
+            .withTitle("Data integrity violation")
+            .withDetail("Dữ liệu bị trùng lặp hoặc vi phạm ràng buộc toàn vẹn")
+            .with(MESSAGE_KEY, "error.dataIntegrityViolation")
+            .build();
+        return create(ex, problem, request);
+    }
+
+    @ExceptionHandler({ HttpServerErrorException.class, ResourceAccessException.class })
+    public ResponseEntity<Problem> handleUpstreamUnavailable(Exception ex, NativeWebRequest request) {
+        Problem problem = Problem.builder()
+            .withStatus(Status.SERVICE_UNAVAILABLE)
+            .withTitle("Service Unavailable")
+            .withDetail("Dịch vụ xác thực tạm thời không khả dụng. Vui lòng thử lại sau.")
+            .with(MESSAGE_KEY, "error.upstreamUnavailable")
+            .build();
+        return create(ex, problem, request);
+    }
+
     @Override
     public ProblemBuilder prepare(final Throwable throwable, final StatusType status, final URI type) {
 
@@ -147,7 +173,7 @@ public class ExceptionTranslator implements ProblemHandling, SecurityAdviceTrait
                         .map(this::toProblem)
                         .orElse(null));
             }
-            if (containsPackageName(throwable.getMessage())) {
+            if (containsPackageName(throwable.getMessage()) || status.getStatusCode() >= 500) {
                 return Problem.builder()
                     .withType(type)
                     .withTitle(status.getReasonPhrase())

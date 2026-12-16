@@ -35,6 +35,8 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -125,6 +127,36 @@ class LessonResourceServiceImplTest {
         Page<LessonResourceDTO> result = service.findByLesson(100L, pageable);
 
         assertThat(result.getContent()).hasSize(1);
+    }
+
+    @Test
+    void should_updateAndDeleteResource_when_authorized() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                "admin",
+                "pw",
+                Collections.singletonList(new SimpleGrantedAuthority("ROLE_ADMIN"))
+            )
+        );
+        Lesson lesson = buildPublishedLesson(false);
+        LessonResource resource = buildResource(lesson);
+        UserBasicInfo admin = new UserBasicInfo(1L, "admin", "A", "D", "a@codemy.vn", Set.of("ROLE_ADMIN"));
+
+        when(lessonResourceRepository.findById(200L)).thenReturn(Optional.of(resource));
+        when(userDirectoryPort.findByLogin("admin")).thenReturn(Optional.of(admin));
+        when(courseAccessPolicy.canModify(lesson.getSection().getCourse(), 1L, true)).thenReturn(true);
+        when(lessonResourceRepository.save(any(LessonResource.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        LessonResourceDTO dto = new LessonResourceDTO();
+        dto.setTitle("Updated Slide");
+        dto.setResourceUrl("https://cdn.example.com/updated.pdf");
+        dto.setResourceType(ResourceType.DOCUMENT_PDF);
+
+        LessonResourceDTO updated = service.update(200L, dto);
+        assertThat(updated.getTitle()).isEqualTo("Updated Slide");
+
+        service.delete(200L);
+        verify(lessonResourceRepository).delete(resource);
     }
 
     private Lesson buildPublishedLesson(boolean freePreview) {

@@ -141,4 +141,20 @@ public class CurriculumResource {
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
+
+    @PutMapping("/lesson-resources/{id}")
+    @PreAuthorize("hasAuthority(\"" + AuthoritiesConstants.ADMIN + "\")")
+    public ResponseEntity<LessonResourceDTO> updateLessonResource(
+        @PathVariable Long id,
+        @Valid @RequestBody LessonResourceDTO dto
+    ) {
+        return ResponseEntity.ok(lessonResourceService.update(id, dto));
+    }
+
+    @DeleteMapping("/lesson-resources/{id}")
+    @PreAuthorize("hasAuthority(\"" + AuthoritiesConstants.ADMIN + "\")")
+    public ResponseEntity<Void> deleteLessonResource(@PathVariable Long id) {
+        lessonResourceService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
 }

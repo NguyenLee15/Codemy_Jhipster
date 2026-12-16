@@ -54,4 +54,10 @@ public class OrderResource {
     public ResponseEntity<OrderDTO> getOrder(@PathVariable @NotBlank String orderCode) {
         return orderApiFacade.getOne(orderCode);
     }
+
+    @PutMapping("/{orderCode}/cancel")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<OrderDTO> cancelOrder(@PathVariable @NotBlank String orderCode) {
+        return orderApiFacade.cancel(orderCode);
+    }
 }

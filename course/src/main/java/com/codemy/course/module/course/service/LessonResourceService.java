@@ -18,4 +18,14 @@ public interface LessonResourceService {
      * Lấy danh sách tài nguyên đính kèm của bài học có phân trang.
      */
     Page<LessonResourceDTO> findByLesson(Long lessonId, Pageable pageable);
+
+    /**
+     * Cập nhật tài nguyên đính kèm của bài học.
+     */
+    LessonResourceDTO update(Long id, LessonResourceDTO dto);
+
+    /**
+     * Xóa tài nguyên đính kèm của bài học.
+     */
+    void delete(Long id);
 }

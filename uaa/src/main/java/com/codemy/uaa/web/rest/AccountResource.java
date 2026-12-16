@@ -38,7 +38,7 @@ import java.util.Optional;
 @RequestMapping("/api")
 public class AccountResource {
 
-    private static class AccountResourceException extends RuntimeException {
+    public static class AccountResourceException extends RuntimeException {
         private AccountResourceException(String message) {
             super(message);
         }

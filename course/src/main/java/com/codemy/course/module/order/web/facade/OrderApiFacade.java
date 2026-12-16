@@ -47,4 +47,8 @@ public class OrderApiFacade {
     public ResponseEntity<OrderDTO> getOne(String orderCode) {
         return ResponseEntity.ok(createOrderUseCase.getByOrderCode(orderCode));
     }
+
+    public ResponseEntity<OrderDTO> cancel(String orderCode) {
+        return ResponseEntity.ok(createOrderUseCase.cancelOrder(orderCode));
+    }
 }

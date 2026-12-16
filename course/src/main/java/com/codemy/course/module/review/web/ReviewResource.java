@@ -41,4 +41,11 @@ public class ReviewResource {
         HttpHeaders headers = PaginationUtil.generatePaginationHttpHeaders(ServletUriComponentsBuilder.fromCurrentRequest(), page);
         return ResponseEntity.ok().headers(headers).body(page.getContent());
     }
+
+    @DeleteMapping("/my")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> deleteMyReview(@PathVariable @Positive Long courseId) {
+        createReviewUseCase.deleteMyReview(courseId);
+        return ResponseEntity.noContent().build();
+    }
 }

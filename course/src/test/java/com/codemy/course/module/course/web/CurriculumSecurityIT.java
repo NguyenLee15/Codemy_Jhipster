@@ -173,7 +173,7 @@ class CurriculumSecurityIT {
     @WithMockUser(username = "learner", authorities = "ROLE_LEARNER")
     void should_rejectNonPreviewLessonResources_when_learnerRequestsThem() throws Exception {
         mockMvc.perform(get("/api/lessons/" + paidLesson.getId() + "/resources"))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/lessons/" + previewLesson.getId() + "/resources"))
             .andExpect(status().isOk())
@@ -184,9 +184,9 @@ class CurriculumSecurityIT {
     @WithMockUser(username = "learner", authorities = "ROLE_LEARNER")
     void should_rejectDraftCourseSections_when_learnerRequestsThem() throws Exception {
         mockMvc.perform(get("/api/courses/" + draftCourse.getId() + "/sections"))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isForbidden());
 
         mockMvc.perform(get("/api/sections/" + draftSection.getId() + "/lessons"))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isForbidden());
     }
 }

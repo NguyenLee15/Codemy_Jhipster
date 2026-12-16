@@ -9,6 +9,7 @@ import com.codemy.course.module.review.repository.ReviewRepository;
 import com.codemy.course.module.review.service.dto.CreateReviewRequest;
 import com.codemy.course.module.review.service.dto.ReviewDTO;
 import com.codemy.course.module.review.transaction.ReviewTransactionPublisher;
+import com.codemy.course.module.shared.event.ReviewChangedEvent;
 import com.codemy.course.module.shared.exception.DomainAlertException;
 import com.codemy.course.module.shared.port.UserDirectoryPort;
 import com.codemy.course.module.shared.port.dto.UserBasicInfo;
@@ -131,5 +132,26 @@ class CreateReviewUseCaseTest {
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getReviewerName()).isEqualTo("Tran Binh");
+    }
+
+    @Test
+    void should_softDeleteReviewAndPublishStats_when_deleteMyReview() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("learner1", "pw"));
+        UserBasicInfo user = new UserBasicInfo(5L, "learner1", "Tran", "Binh", "l1@codemy.dev", Collections.emptySet());
+        Review existing = new Review();
+        existing.setId(99L);
+        existing.setUserId(5L);
+        existing.setCourseId(10L);
+        existing.setRating(5);
+
+        when(userDirectoryPort.findByLogin("learner1")).thenReturn(Optional.of(user));
+        when(reviewRepository.findOneByUserIdAndCourseId(5L, 10L)).thenReturn(Optional.of(existing));
+        when(reviewRepository.saveAndFlush(any(Review.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(reviewRepository.computeStatsByCourseId(10L)).thenReturn(Collections.emptyList());
+
+        useCase.deleteMyReview(10L);
+
+        assertThat(existing.getDeletedAt()).isNotNull();
+        verify(reviewTransactionPublisher).publishAfterCommit(any(ReviewChangedEvent.class));
     }
 }

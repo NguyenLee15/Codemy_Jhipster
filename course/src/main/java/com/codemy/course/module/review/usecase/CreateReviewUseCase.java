@@ -27,6 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -102,6 +103,21 @@ public class CreateReviewUseCase {
             saved.getComment(),
             saved.getCreatedDate()
         );
+    }
+
+    @Transactional
+    public void deleteMyReview(Long courseId) {
+        String login = SecurityUtils.getCurrentUserLogin()
+            .orElseThrow(() -> new DomainAlertException("Vui lòng đăng nhập để tiếp tục", ENTITY_NAME, "unauthenticated"));
+        UserBasicInfo user = userDirectoryPort.findByLogin(login)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy thông tin người dùng", ENTITY_NAME, "usernotfound"));
+
+        Review review = reviewRepository.findOneByUserIdAndCourseId(user.getId(), courseId)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy đánh giá của bạn", ENTITY_NAME, "notfound"));
+
+        review.setDeletedAt(Instant.now());
+        reviewRepository.saveAndFlush(review);
+        publishUpdatedStats(courseId);
     }
 
     private Review upsertAndPublish(Long userId, Long courseId, CreateReviewRequest request) {
