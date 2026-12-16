@@ -132,4 +132,17 @@ class OutboxRelaySchedulerTest {
         assertThat(outbox.getRetryCount()).isEqualTo(5);
         assertThat(meterRegistry.counter("codemy_outbox_relay_total", "result", "dead").count()).isEqualTo(1.0);
     }
+
+    @Test
+    void should_deleteExpiredPublishedAndDeadEvents_when_cleanupRuns() {
+        when(outboxEventRepository.deleteByStatusAndCreatedDateBefore(eq(OutboxStatus.PUBLISHED), any(Instant.class)))
+            .thenReturn(3L);
+        when(outboxEventRepository.deleteByStatusAndCreatedDateBefore(eq(OutboxStatus.DEAD), any(Instant.class)))
+            .thenReturn(1L);
+
+        scheduler.cleanupOldEvents();
+
+        verify(outboxEventRepository).deleteByStatusAndCreatedDateBefore(eq(OutboxStatus.PUBLISHED), any(Instant.class));
+        verify(outboxEventRepository).deleteByStatusAndCreatedDateBefore(eq(OutboxStatus.DEAD), any(Instant.class));
+    }
 }

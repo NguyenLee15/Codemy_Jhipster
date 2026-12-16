@@ -12,10 +12,15 @@ import com.codemy.course.module.order.service.PayOSClient;
 import com.codemy.course.module.order.transaction.OrderPaidTransactionPublisher;
 import com.codemy.course.module.shared.event.OrderPaidEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -42,16 +47,29 @@ public class HandlePayOSWebhookUseCase {
     private final OrderPaidTransactionPublisher orderPaidTransactionPublisher;
     private final PayOSClient payOSClient;
     private final ObjectMapper objectMapper;
+    private MeterRegistry meterRegistry;
+    private TransactionTemplate transactionTemplate;
 
-    @Transactional
+    @Autowired(required = false)
+    void setMeterRegistry(ObjectProvider<MeterRegistry> provider) {
+        this.meterRegistry = provider != null ? provider.getIfAvailable() : null;
+    }
+
+    @Autowired(required = false)
+    void setTransactionTemplate(ObjectProvider<TransactionTemplate> provider) {
+        this.transactionTemplate = provider != null ? provider.getIfAvailable() : null;
+    }
+
     @SuppressWarnings("unchecked")
     public Map<String, Object> execute(Map<String, Object> payload) {
         if (payload == null) {
+            recordMetric("invalid_payload");
             return errorResponse("Payload is null");
         }
         Object dataObj = payload.get("data");
         Object signatureObj = payload.get("signature");
         if (!(dataObj instanceof Map) || !(signatureObj instanceof String)) {
+            recordMetric("invalid_payload");
             return errorResponse("Thiếu data hoặc signature");
         }
 
@@ -59,31 +77,63 @@ public class HandlePayOSWebhookUseCase {
         String signature = (String) signatureObj;
         if (!payOSClient.verifyWebhook(data, signature)) {
             log.warn("Invalid PayOS webhook signature");
+            recordMetric("invalid_signature");
             return errorResponse("Chữ ký số không hợp lệ");
         }
         if (!"00".equals(String.valueOf(data.get("code")))) {
+            recordMetric("ignored");
             return errorResponse("PayOS không xác nhận giao dịch thành công");
         }
         Object orderCodeObj = data.get("orderCode");
         if (orderCodeObj == null) {
+            recordMetric("invalid_payload");
             return errorResponse("Thiếu orderCode trong payload");
         }
 
+        if (transactionTemplate == null) {
+            return processPaidWebhook(payload, data, orderCodeObj);
+        }
+        try {
+            return transactionTemplate.execute(status -> processPaidWebhook(payload, data, orderCodeObj));
+        } catch (ObjectOptimisticLockingFailureException | DataIntegrityViolationException ex) {
+            Boolean alreadyPaid = transactionTemplate.execute(status ->
+                resolveOrder(String.valueOf(orderCodeObj))
+                    .map(o -> o.getStatus() == OrderStatus.PAID)
+                    .orElse(false)
+            );
+            if (Boolean.TRUE.equals(alreadyPaid)) {
+                recordMetric("duplicate");
+                return successResponse("Success (Already paid)");
+            }
+            throw ex;
+        }
+    }
+
+    private Map<String, Object> processPaidWebhook(
+        Map<String, Object> payload,
+        Map<String, Object> data,
+        Object orderCodeObj
+    ) {
         Optional<Order> orderOpt = resolveOrder(String.valueOf(orderCodeObj));
         if (orderOpt.isEmpty()) {
+            recordMetric("not_found");
             return errorResponse("Order Not Found: " + orderCodeObj);
         }
 
-        Order order = orderOpt.get();
+        Order resolved = orderOpt.get();
+        Order order = orderRepository.findOneByIdForUpdate(resolved.getId()).orElse(resolved);
         if (order.getStatus() == OrderStatus.PAID) {
+            recordMetric("duplicate");
             return successResponse("Success (Already paid)");
         }
         if (order.getStatus() != OrderStatus.PENDING) {
+            recordMetric("ignored");
             return errorResponse("Đơn hàng không còn ở trạng thái chờ thanh toán");
         }
 
         BigDecimal paidAmount = parseAmount(data.get("amount"));
         if (paidAmount == null || paidAmount.compareTo(order.getFinalAmount()) < 0) {
+            recordMetric("invalid_amount");
             return errorResponse("Số tiền thanh toán không đủ");
         }
 
@@ -109,7 +159,14 @@ public class HandlePayOSWebhookUseCase {
         orderPaidTransactionPublisher.publishAfterCommit(
             new OrderPaidEvent(order.getId(), order.getOrderCode(), order.getUserId(), courseIds)
         );
+        recordMetric("success");
         return successResponse("Success");
+    }
+
+    private void recordMetric(String result) {
+        if (meterRegistry != null) {
+            meterRegistry.counter("codemy_payment_webhook_total", "result", result).increment();
+        }
     }
 
     private Optional<Order> resolveOrder(String orderCodeStr) {
@@ -152,6 +209,7 @@ public class HandlePayOSWebhookUseCase {
         try {
             return objectMapper.writeValueAsString(payload);
         } catch (Exception ex) {
+            log.warn("Failed to serialize PayOS webhook payload: {}", ex.getMessage());
             return null;
         }
     }

@@ -50,4 +50,8 @@ public class CourseApiFacade {
     public ResponseEntity<CourseDTO> getOne(Long id) {
         return ResponseUtil.wrapOrNotFound(courseService.findOne(id));
     }
+
+    public ResponseEntity<CourseDTO> getOneBySlug(String slug) {
+        return ResponseUtil.wrapOrNotFound(courseService.findOneBySlug(slug));
+    }
 }

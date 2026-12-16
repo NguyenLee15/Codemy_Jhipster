@@ -25,4 +25,9 @@ public interface CourseService {
      * Tìm thông tin chi tiết một khóa học theo ID.
      */
     Optional<CourseDTO> findOne(Long id);
+
+    /**
+     * Tìm thông tin chi tiết một khóa học theo slug.
+     */
+    Optional<CourseDTO> findOneBySlug(String slug);
 }

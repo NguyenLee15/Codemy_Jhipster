@@ -33,6 +33,12 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     Optional<Course> findOneWithCategoryById(Long id);
 
     /**
+     * Lấy chi tiết khóa học theo slug (kèm thông tin danh mục).
+     */
+    @EntityGraph(attributePaths = "category")
+    Optional<Course> findOneWithCategoryBySlug(String slug);
+
+    /**
      * Kiểm tra slug khóa học đã tồn tại hay chưa.
      */
     boolean existsBySlug(String slug);

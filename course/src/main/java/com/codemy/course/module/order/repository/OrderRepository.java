@@ -26,6 +26,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT o FROM Order o WHERE o.orderCode = :orderCode")
     Optional<Order> findOneByOrderCodeForUpdate(@Param("orderCode") String orderCode);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.id = :id")
+    Optional<Order> findOneByIdForUpdate(@Param("id") Long id);
+
     @EntityGraph(attributePaths = "items")
     Optional<Order> findOneWithItemsById(Long id);
 

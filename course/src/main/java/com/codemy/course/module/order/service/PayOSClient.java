@@ -166,8 +166,8 @@ public class PayOSClient {
             if ("231".equals(root.path("code").asText())) {
                 return getPaymentLinkInformation(orderCode);
             }
-        } catch (Exception ignored) {
-            // Chuyển tiếp cho ngoại lệ ở tầng gọi xử lý
+        } catch (Exception ex) {
+            log.warn("Unable to parse PayOS error body while recovering link {}: {}", orderCode, ex.getMessage());
         }
         return Collections.emptyMap();
     }

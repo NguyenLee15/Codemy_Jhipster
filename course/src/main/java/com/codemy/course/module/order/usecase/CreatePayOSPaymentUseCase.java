@@ -7,6 +7,7 @@ import com.codemy.course.module.order.domain.enumeration.PaymentMethod;
 import com.codemy.course.module.order.domain.enumeration.PaymentStatus;
 import com.codemy.course.module.order.repository.OrderRepository;
 import com.codemy.course.module.order.repository.PaymentRepository;
+import com.codemy.course.module.order.service.OrderAccessSupport;
 import com.codemy.course.module.order.service.PayOSClient;
 import com.codemy.course.module.order.service.dto.PayOSPaymentResponseDTO;
 import com.codemy.course.module.shared.exception.DomainAlertException;
@@ -15,7 +16,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -36,12 +37,37 @@ public class CreatePayOSPaymentUseCase {
 
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
-    private final com.codemy.course.module.order.policy.OrderAccessSupport orderAccessSupport;
+    private final OrderAccessSupport orderAccessSupport;
     private final PayOSClient payOSClient;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
     public PayOSPaymentResponseDTO execute(String orderCode) {
+        PayOSPrepareResult prepared = transactionTemplate.execute(status -> preparePayment(orderCode));
+        if (prepared.cachedResponse() != null) {
+            return prepared.cachedResponse();
+        }
+
+        long payosOrderCode = PAYOS_DYNAMIC_PREFIX
+            + (prepared.orderId * PAYOS_ORDER_ID_MULTIPLIER)
+            + (Instant.now().getEpochSecond() % PAYOS_ORDER_ID_MULTIPLIER);
+        Map<String, Object> payosResult = payOSClient.createPaymentLink(
+            payosOrderCode,
+            prepared.paymentAmount,
+            "Codemy " + prepared.orderId
+        );
+        String checkoutUrl = (String) payosResult.get("checkoutUrl");
+        String qrCode = (String) payosResult.get("qrCode");
+        log.info("PayOS link created for order {} (payosCode={}): hasQr={}, qrLength={}",
+            prepared.orderCode, payosOrderCode,
+            qrCode != null && !qrCode.isEmpty(), qrCode != null ? qrCode.length() : 0);
+
+        return transactionTemplate.execute(status -> savePaymentLink(
+            prepared.orderCode, prepared.paymentAmount, payosOrderCode, checkoutUrl, qrCode
+        ));
+    }
+
+    private PayOSPrepareResult preparePayment(String orderCode) {
         Order order = orderRepository.findOneByOrderCodeForUpdate(orderCode)
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy đơn hàng", ENTITY_NAME, "ordernotfound"));
 
@@ -81,26 +107,45 @@ public class CreatePayOSPaymentUseCase {
         payment.setAmount(paymentAmount);
         payment.setPaymentMethod(PaymentMethod.PAYOS);
         payment.setIdempotencyKey(idempotencyKey);
+        paymentRepository.save(payment);
 
         PayOSPaymentResponseDTO cached = readCachedLink(order.getOrderCode(), paymentAmount, payment.getPaymentResponse());
         if (cached != null) {
-            return cached;
+            return new PayOSPrepareResult(order.getId(), order.getOrderCode(), paymentAmount, cached);
         }
+        return new PayOSPrepareResult(order.getId(), order.getOrderCode(), paymentAmount, null);
+    }
 
-        long payosOrderCode = PAYOS_DYNAMIC_PREFIX
-            + (order.getId() * PAYOS_ORDER_ID_MULTIPLIER)
-            + (Instant.now().getEpochSecond() % PAYOS_ORDER_ID_MULTIPLIER);
-        Map<String, Object> payosResult = payOSClient.createPaymentLink(
-            payosOrderCode,
-            paymentAmount,
-            "Codemy " + order.getId()
-        );
-        String checkoutUrl = (String) payosResult.get("checkoutUrl");
-        String qrCode = (String) payosResult.get("qrCode");
-        log.info("PayOS link created for order {} (payosCode={}): hasQr={}, qrLength={}",
-            order.getOrderCode(), payosOrderCode,
-            qrCode != null && !qrCode.isEmpty(), qrCode != null ? qrCode.length() : 0);
-
+    private PayOSPaymentResponseDTO savePaymentLink(
+        String orderCode,
+        BigDecimal paymentAmount,
+        long payosOrderCode,
+        String checkoutUrl,
+        String qrCode
+    ) {
+        Order order = orderRepository.findOneByOrderCodeForUpdate(orderCode)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy đơn hàng", ENTITY_NAME, "ordernotfound"));
+        if (order.getStatus() == OrderStatus.PAID) {
+            throw new DomainAlertException("Đơn hàng đã được thanh toán", ENTITY_NAME, "orderalreadypaid");
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new DomainAlertException("Đơn hàng không ở trạng thái chờ thanh toán", ENTITY_NAME, "ordernotpending");
+        }
+        if (order.getExpiredAt() != null && order.getExpiredAt().isBefore(Instant.now())) {
+            order.setStatus(OrderStatus.CANCELLED);
+            orderRepository.save(order);
+            throw new DomainAlertException("Đơn hàng đã hết hạn thanh toán", ENTITY_NAME, "orderexpired");
+        }
+        String idempotencyKey = "PAYOS:" + order.getOrderCode();
+        Payment payment = paymentRepository.findOneByIdempotencyKey(idempotencyKey)
+            .orElseGet(() -> orderAccessSupport.findOrInitPayOSPayment(order));
+        PayOSPaymentResponseDTO existingCached = readCachedLink(order.getOrderCode(), paymentAmount, payment.getPaymentResponse());
+        if (existingCached != null) {
+            return existingCached;
+        }
+        payment.setAmount(paymentAmount);
+        payment.setPaymentMethod(PaymentMethod.PAYOS);
+        payment.setIdempotencyKey(idempotencyKey);
         cacheLink(payment, payosOrderCode, checkoutUrl, qrCode);
         paymentRepository.save(payment);
 
@@ -112,6 +157,29 @@ public class CreatePayOSPaymentUseCase {
             PaymentStatus.PENDING.name(),
             "Khởi tạo liên kết thanh toán VietQR PayOS thành công"
         );
+    }
+
+    private static final class PayOSPrepareResult {
+        private final Long orderId;
+        private final String orderCode;
+        private final BigDecimal paymentAmount;
+        private final PayOSPaymentResponseDTO cachedResponse;
+
+        private PayOSPrepareResult(
+            Long orderId,
+            String orderCode,
+            BigDecimal paymentAmount,
+            PayOSPaymentResponseDTO cachedResponse
+        ) {
+            this.orderId = orderId;
+            this.orderCode = orderCode;
+            this.paymentAmount = paymentAmount;
+            this.cachedResponse = cachedResponse;
+        }
+
+        private PayOSPaymentResponseDTO cachedResponse() {
+            return cachedResponse;
+        }
     }
 
     private PayOSPaymentResponseDTO readCachedLink(String orderCode, BigDecimal amount, String rawResponse) {

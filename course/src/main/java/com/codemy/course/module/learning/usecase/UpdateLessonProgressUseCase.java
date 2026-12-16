@@ -7,11 +7,14 @@ import com.codemy.course.module.learning.service.dto.UpdateLessonProgressRequest
 import com.codemy.course.module.learning.service.impl.LearningAccessSupport;
 import com.codemy.course.module.shared.port.dto.UserBasicInfo;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
+import java.util.function.Supplier;
 
 @Component
 @RequiredArgsConstructor
@@ -21,30 +24,26 @@ public class UpdateLessonProgressUseCase {
 
     private final LearningAccessSupport learningAccessSupport;
     private final LessonProgressRepository lessonProgressRepository;
+    private TransactionTemplate transactionTemplate;
 
-    @Transactional
+    @Autowired(required = false)
+    void setTransactionTemplate(ObjectProvider<TransactionTemplate> provider) {
+        this.transactionTemplate = provider != null ? provider.getIfAvailable() : null;
+    }
+
     public LessonProgressDTO execute(Long courseId, Long lessonId, UpdateLessonProgressRequest request) {
         UserBasicInfo user = learningAccessSupport.resolveEnrolledUserAndVerifyLesson(courseId, lessonId, ENTITY_NAME);
 
-        LessonProgress progress = lessonProgressRepository.findOneByUserIdAndLessonId(user.getId(), lessonId)
-            .orElseGet(() -> {
-                LessonProgress created = new LessonProgress();
-                created.setUserId(user.getId());
-                created.setCourseId(courseId);
-                created.setLessonId(lessonId);
-                return created;
-            });
-
-        applyProgressUpdate(progress, request);
-
         LessonProgress saved;
         try {
-            saved = lessonProgressRepository.saveAndFlush(progress);
+            saved = runInTx(() -> createOrUpdateProgress(user.getId(), courseId, lessonId, request));
         } catch (DataIntegrityViolationException ex) {
-            LessonProgress existing = lessonProgressRepository.findOneByUserIdAndLessonId(user.getId(), lessonId)
-                .orElseThrow(() -> ex);
-            applyProgressUpdate(existing, request);
-            saved = lessonProgressRepository.save(existing);
+            saved = runInTx(() -> {
+                LessonProgress existing = lessonProgressRepository.findOneByUserIdAndLessonId(user.getId(), lessonId)
+                    .orElseThrow(() -> ex);
+                applyProgressUpdate(existing, request);
+                return lessonProgressRepository.save(existing);
+            });
         }
         return new LessonProgressDTO(
             saved.getId(),
@@ -54,6 +53,28 @@ public class UpdateLessonProgressUseCase {
             saved.getLastPositionSeconds(),
             saved.getCompletedAt()
         );
+    }
+
+    private LessonProgress createOrUpdateProgress(
+        Long userId,
+        Long courseId,
+        Long lessonId,
+        UpdateLessonProgressRequest request
+    ) {
+        LessonProgress progress = lessonProgressRepository.findOneByUserIdAndLessonId(userId, lessonId)
+            .orElseGet(() -> {
+                LessonProgress created = new LessonProgress();
+                created.setUserId(userId);
+                created.setCourseId(courseId);
+                created.setLessonId(lessonId);
+                return created;
+            });
+        applyProgressUpdate(progress, request);
+        return lessonProgressRepository.saveAndFlush(progress);
+    }
+
+    private <T> T runInTx(Supplier<T> action) {
+        return transactionTemplate != null ? transactionTemplate.execute(status -> action.get()) : action.get();
     }
 
     private void applyProgressUpdate(LessonProgress progress, UpdateLessonProgressRequest request) {

@@ -20,6 +20,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -38,6 +39,7 @@ public class EnrollCourseUseCase {
     private final CourseQueryPort courseQueryPort;
     private final UserDirectoryPort userDirectoryPort;
     private MeterRegistry meterRegistry;
+    private TransactionTemplate transactionTemplate;
 
     public EnrollCourseUseCase(
         EnrollmentRepository enrollmentRepository,
@@ -54,7 +56,11 @@ public class EnrollCourseUseCase {
         this.meterRegistry = provider != null ? provider.getIfAvailable() : null;
     }
 
-    @Transactional
+    @Autowired(required = false)
+    void setTransactionTemplate(ObjectProvider<TransactionTemplate> provider) {
+        this.transactionTemplate = provider != null ? provider.getIfAvailable() : null;
+    }
+
     public EnrollmentDTO enrollCurrentUser(Long courseId) {
         UserBasicInfo user = resolveCurrentUser();
 
@@ -68,7 +74,17 @@ public class EnrollCourseUseCase {
             throw new DomainAlertException("Khóa học có phí cần hoàn tất đơn hàng trước khi học", ENTITY_NAME, "paymentrequired");
         }
 
-        Optional<Enrollment> existingOpt = enrollmentRepository.findOneByUserIdAndCourseId(user.getId(), courseId);
+        try {
+            return runInTx(() -> upsertFreeEnrollment(user.getId(), courseId));
+        } catch (DataIntegrityViolationException ex) {
+            return runInTx(() -> enrollmentRepository.findOneByUserIdAndCourseId(user.getId(), courseId)
+                .map(this::toDto)
+                .orElseThrow(() -> ex));
+        }
+    }
+
+    private EnrollmentDTO upsertFreeEnrollment(Long userId, Long courseId) {
+        Optional<Enrollment> existingOpt = enrollmentRepository.findOneByUserIdAndCourseId(userId, courseId);
         if (existingOpt.isPresent()) {
             Enrollment existing = existingOpt.get();
             if (existing.getStatus() == EnrollmentStatus.CANCELLED) {
@@ -81,22 +97,20 @@ public class EnrollCourseUseCase {
         }
 
         Enrollment enrollment = new Enrollment();
-        enrollment.setUserId(user.getId());
+        enrollment.setUserId(userId);
         enrollment.setCourseId(courseId);
         enrollment.setSource(EnrollmentSource.FREE);
         enrollment.setStatus(EnrollmentStatus.ACTIVE);
         enrollment.setEnrolledAt(Instant.now());
-        try {
-            Enrollment saved = enrollmentRepository.saveAndFlush(enrollment);
-            if (meterRegistry != null) {
-                meterRegistry.counter("codemy_enrollment_total", "source", "free").increment();
-            }
-            return toDto(saved);
-        } catch (DataIntegrityViolationException ex) {
-            return enrollmentRepository.findOneByUserIdAndCourseId(user.getId(), courseId)
-                .map(this::toDto)
-                .orElseThrow(() -> ex);
+        Enrollment saved = enrollmentRepository.saveAndFlush(enrollment);
+        if (meterRegistry != null) {
+            meterRegistry.counter("codemy_enrollment_total", "source", "free").increment();
         }
+        return toDto(saved);
+    }
+
+    private <T> T runInTx(java.util.function.Supplier<T> action) {
+        return transactionTemplate != null ? transactionTemplate.execute(status -> action.get()) : action.get();
     }
 
     @Transactional(readOnly = true)

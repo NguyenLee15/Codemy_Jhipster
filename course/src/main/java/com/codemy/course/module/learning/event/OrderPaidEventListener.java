@@ -12,8 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -28,6 +27,7 @@ public class OrderPaidEventListener {
 
     private final EnrollmentRepository enrollmentRepository;
     private MeterRegistry meterRegistry;
+    private TransactionTemplate transactionTemplate;
 
     public OrderPaidEventListener(EnrollmentRepository enrollmentRepository) {
         this.enrollmentRepository = enrollmentRepository;
@@ -38,8 +38,12 @@ public class OrderPaidEventListener {
         this.meterRegistry = provider != null ? provider.getIfAvailable() : null;
     }
 
+    @Autowired(required = false)
+    void setTransactionTemplate(ObjectProvider<TransactionTemplate> provider) {
+        this.transactionTemplate = provider != null ? provider.getIfAvailable() : null;
+    }
+
     @EventListener
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onOrderPaid(OrderPaidEvent event) {
         if (event == null || event.getCourseIds() == null || event.getUserId() == null) {
             return;
@@ -52,6 +56,14 @@ public class OrderPaidEventListener {
     }
 
     private void enrollCourse(OrderPaidEvent event, Long courseId) {
+        try {
+            runInNewTx(() -> upsertPaidEnrollment(event, courseId));
+        } catch (DataIntegrityViolationException ex) {
+            log.debug("Concurrent enrollment already created for userId={} courseId={}", event.getUserId(), courseId);
+        }
+    }
+
+    private void upsertPaidEnrollment(OrderPaidEvent event, Long courseId) {
         Optional<Enrollment> existingOpt = enrollmentRepository.findOneByUserIdAndCourseId(event.getUserId(), courseId);
         if (existingOpt.isPresent()) {
             Enrollment existing = existingOpt.get();
@@ -72,13 +84,19 @@ public class OrderPaidEventListener {
         enrollment.setSource(EnrollmentSource.PURCHASE);
         enrollment.setStatus(EnrollmentStatus.ACTIVE);
         enrollment.setEnrolledAt(Instant.now());
-        try {
-            enrollmentRepository.saveAndFlush(enrollment);
-            if (meterRegistry != null) {
-                meterRegistry.counter("codemy_enrollment_total", "source", "purchase").increment();
-            }
-        } catch (DataIntegrityViolationException ex) {
-            log.debug("Concurrent enrollment already created for userId={} courseId={}", event.getUserId(), courseId);
+        enrollmentRepository.saveAndFlush(enrollment);
+        if (meterRegistry != null) {
+            meterRegistry.counter("codemy_enrollment_total", "source", "purchase").increment();
+        }
+    }
+
+    private void runInNewTx(Runnable action) {
+        if (transactionTemplate != null && transactionTemplate.getTransactionManager() != null) {
+            TransactionTemplate requiresNew = new TransactionTemplate(transactionTemplate.getTransactionManager());
+            requiresNew.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            requiresNew.executeWithoutResult(status -> action.run());
+        } else {
+            action.run();
         }
     }
 }

@@ -8,6 +8,7 @@ import com.codemy.course.module.order.domain.enumeration.PaymentMethod;
 import com.codemy.course.module.order.domain.enumeration.PaymentStatus;
 import com.codemy.course.module.order.repository.OrderRepository;
 import com.codemy.course.module.order.repository.PaymentRepository;
+import com.codemy.course.module.order.service.OrderAccessSupport;
 import com.codemy.course.module.order.service.PayOSClient;
 import com.codemy.course.module.order.transaction.OrderPaidTransactionPublisher;
 import com.codemy.course.module.shared.event.OrderPaidEvent;
@@ -17,7 +18,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -40,35 +41,19 @@ public class ReconcilePayOSPaymentUseCase {
 
     private final OrderRepository orderRepository;
     private final PaymentRepository paymentRepository;
-    private final com.codemy.course.module.order.policy.OrderAccessSupport orderAccessSupport;
+    private final OrderAccessSupport orderAccessSupport;
     private final PayOSClient payOSClient;
     private final OrderPaidTransactionPublisher orderPaidTransactionPublisher;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
     public Map<String, Object> execute(String orderCode) {
-        Order order = orderRepository.findOneByOrderCodeForUpdate(orderCode)
-            .orElseThrow(() -> new DomainAlertException("Không tìm thấy đơn hàng", ENTITY_NAME, "ordernotfound"));
-
-        orderAccessSupport.verifyOrderAccess(order, ENTITY_NAME, "Không có quyền đối soát đơn hàng này");
-
-        if (order.getStatus() == OrderStatus.PAID) {
-            return response("PAID", "Đơn hàng đã được ghi nhận");
-        }
-        if (order.getStatus() != OrderStatus.PENDING) {
-            return response(order.getStatus().name(), "Đơn hàng không còn ở trạng thái chờ thanh toán");
-        }
-        if (order.getExpiredAt() != null && order.getExpiredAt().isBefore(Instant.now())) {
-            order.setStatus(OrderStatus.CANCELLED);
-            orderRepository.save(order);
-            return response("CANCELLED", "Đơn hàng đã hết hạn thanh toán");
+        ReconcilePrepareResult prepared = transactionTemplate.execute(status -> prepareReconcile(orderCode));
+        if (prepared.earlyResponse != null) {
+            return prepared.earlyResponse;
         }
 
-        String idempotencyKey = "PAYOS:" + order.getOrderCode();
-        Payment payment = orderAccessSupport.findOrInitPayOSPayment(order);
-
-        String payosLookupId = resolvePayOSLookupId(order, payment);
-        Map<String, Object> payOS = payOSClient.getPaymentLinkInformation(payosLookupId);
+        Map<String, Object> payOS = payOSClient.getPaymentLinkInformation(prepared.payosLookupId);
         if (payOS.isEmpty()) {
             return response("PENDING", "Chưa lấy được thông tin giao dịch từ PayOS");
         }
@@ -79,9 +64,57 @@ public class ReconcilePayOSPaymentUseCase {
         }
 
         BigDecimal paidAmount = parseAmount(payOS.get("amount"));
+        String reference = payOS.get("reference") != null
+            ? String.valueOf(payOS.get("reference"))
+            : "RECONCILED-" + prepared.payosLookupId;
+
+        return transactionTemplate.execute(status -> finalizeReconcile(orderCode, prepared.payosLookupId, paidAmount, reference));
+    }
+
+    private ReconcilePrepareResult prepareReconcile(String orderCode) {
+        Order order = orderRepository.findOneByOrderCodeForUpdate(orderCode)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy đơn hàng", ENTITY_NAME, "ordernotfound"));
+
+        orderAccessSupport.verifyOrderAccess(order, ENTITY_NAME, "Không có quyền đối soát đơn hàng này");
+
+        if (order.getStatus() == OrderStatus.PAID) {
+            return new ReconcilePrepareResult(null, response("PAID", "Đơn hàng đã được ghi nhận"));
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            return new ReconcilePrepareResult(null, response(order.getStatus().name(), "Đơn hàng không còn ở trạng thái chờ thanh toán"));
+        }
+        if (order.getExpiredAt() != null && order.getExpiredAt().isBefore(Instant.now())) {
+            order.setStatus(OrderStatus.CANCELLED);
+            orderRepository.save(order);
+            return new ReconcilePrepareResult(null, response("CANCELLED", "Đơn hàng đã hết hạn thanh toán"));
+        }
+
+        Payment payment = orderAccessSupport.findOrInitPayOSPayment(order);
+        String payosLookupId = resolvePayOSLookupId(order, payment);
+        return new ReconcilePrepareResult(payosLookupId, null);
+    }
+
+    private Map<String, Object> finalizeReconcile(
+        String orderCode,
+        String payosLookupId,
+        BigDecimal paidAmount,
+        String reference
+    ) {
+        Order order = orderRepository.findOneByOrderCodeForUpdate(orderCode)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy đơn hàng", ENTITY_NAME, "ordernotfound"));
+
+        if (order.getStatus() == OrderStatus.PAID) {
+            return response("PAID", "Đơn hàng đã được ghi nhận");
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            return response(order.getStatus().name(), "Đơn hàng không còn ở trạng thái chờ thanh toán");
+        }
         if (paidAmount == null || order.getFinalAmount() == null || paidAmount.compareTo(order.getFinalAmount()) < 0) {
             throw new DomainAlertException("Số tiền PayOS không khớp đơn hàng", ENTITY_NAME, "invalidamount");
         }
+
+        String idempotencyKey = "PAYOS:" + order.getOrderCode();
+        Payment payment = orderAccessSupport.findOrInitPayOSPayment(order);
 
         order.setStatus(OrderStatus.PAID);
         orderRepository.save(order);
@@ -91,9 +124,6 @@ public class ReconcilePayOSPaymentUseCase {
         payment.setIdempotencyKey(idempotencyKey);
         payment.setAmount(order.getFinalAmount());
         payment.setStatus(PaymentStatus.SUCCESS);
-        String reference = payOS.get("reference") != null
-            ? String.valueOf(payOS.get("reference"))
-            : "RECONCILED-" + payosLookupId;
         payment.setTransactionCode(reference);
         payment.setPaidAt(Instant.now());
         paymentRepository.save(payment);
@@ -108,6 +138,16 @@ public class ReconcilePayOSPaymentUseCase {
 
         log.info("Reconciled PayOS payment for order {} via lookupId {}", order.getOrderCode(), payosLookupId);
         return response("PAID", "Đã đối soát và cập nhật thanh toán");
+    }
+
+    private static final class ReconcilePrepareResult {
+        private final String payosLookupId;
+        private final Map<String, Object> earlyResponse;
+
+        private ReconcilePrepareResult(String payosLookupId, Map<String, Object> earlyResponse) {
+            this.payosLookupId = payosLookupId;
+            this.earlyResponse = earlyResponse;
+        }
     }
 
     private String resolvePayOSLookupId(Order order, Payment payment) {

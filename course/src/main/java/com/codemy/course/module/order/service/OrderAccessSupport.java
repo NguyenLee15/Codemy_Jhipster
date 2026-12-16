@@ -1,9 +1,10 @@
-package com.codemy.course.module.order.policy;
+package com.codemy.course.module.order.service;
 
 import com.codemy.course.module.order.domain.Order;
 import com.codemy.course.module.order.domain.Payment;
 import com.codemy.course.module.order.domain.enumeration.PaymentMethod;
 import com.codemy.course.module.order.domain.enumeration.PaymentStatus;
+import com.codemy.course.module.order.policy.OrderAccessPolicy;
 import com.codemy.course.module.order.repository.PaymentRepository;
 import com.codemy.course.module.shared.exception.DomainAlertException;
 import com.codemy.course.module.shared.port.UserDirectoryPort;
@@ -41,7 +42,7 @@ public class OrderAccessSupport {
     public void verifyOrderAccess(Order order, String entityName, String forbiddenMessage) {
         Long actorUserId = resolveCurrentUserId(entityName);
         boolean isAdmin = SecurityUtils.isCurrentUserInRole(AuthoritiesConstants.ADMIN);
-        if (orderAccessPolicy.canView(order, actorUserId, isAdmin)) {
+        if (!orderAccessPolicy.canView(order, actorUserId, isAdmin)) {
             throw new DomainAlertException(forbiddenMessage, entityName, "forbidden");
         }
     }

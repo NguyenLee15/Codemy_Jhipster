@@ -12,9 +12,12 @@ import java.util.Objects;
 public class OrderAccessPolicy {
 
     public boolean canView(Order order, Long actorUserId, boolean isAdmin) {
-        if (isAdmin) {
+        if (order == null) {
             return false;
         }
-        return order == null || actorUserId == null || !Objects.equals(order.getUserId(), actorUserId);
+        if (isAdmin) {
+            return true;
+        }
+        return actorUserId != null && Objects.equals(order.getUserId(), actorUserId);
     }
 }

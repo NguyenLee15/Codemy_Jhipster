@@ -12,8 +12,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /**
@@ -27,6 +29,8 @@ public class OutboxRelayScheduler {
     private static final int BATCH_SIZE = 50;
     private static final int MAX_RETRIES = 5;
     private static final int MAX_ERROR_LENGTH = 500;
+    private static final long PUBLISHED_RETENTION_DAYS = 7;
+    private static final long DEAD_RETENTION_DAYS = 30;
 
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
@@ -52,6 +56,24 @@ public class OutboxRelayScheduler {
     @SchedulerLock(name = "outboxRelay", lockAtMostFor = "PT5M", lockAtLeastFor = "PT2S")
     public void relayPendingEvents() {
         relayBatch();
+    }
+
+    @Scheduled(cron = "0 0 3 * * *")
+    @SchedulerLock(name = "outboxRetention", lockAtMostFor = "PT10M", lockAtLeastFor = "PT30S")
+    @Transactional
+    public void cleanupOldEvents() {
+        Instant now = Instant.now();
+        long deletedPublished = outboxEventRepository.deleteByStatusAndCreatedDateBefore(
+            OutboxStatus.PUBLISHED,
+            now.minus(PUBLISHED_RETENTION_DAYS, ChronoUnit.DAYS)
+        );
+        long deletedDead = outboxEventRepository.deleteByStatusAndCreatedDateBefore(
+            OutboxStatus.DEAD,
+            now.minus(DEAD_RETENTION_DAYS, ChronoUnit.DAYS)
+        );
+        if (deletedPublished > 0 || deletedDead > 0) {
+            log.info("Cleaned up outbox events: published={}, dead={}", deletedPublished, deletedDead);
+        }
     }
 
     public void relayBatch() {

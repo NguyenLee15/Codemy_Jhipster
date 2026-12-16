@@ -18,4 +18,6 @@ public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> 
         Instant now,
         Pageable pageable
     );
+
+    long deleteByStatusAndCreatedDateBefore(OutboxStatus status, Instant cutoff);
 }

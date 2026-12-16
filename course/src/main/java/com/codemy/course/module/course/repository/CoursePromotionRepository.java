@@ -13,6 +13,7 @@ import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -56,6 +57,18 @@ public interface CoursePromotionRepository extends JpaRepository<CoursePromotion
            "AND p.startAt <= :now AND (p.endAt IS NULL OR p.endAt >= :now) ORDER BY p.discountPercent DESC")
     List<CoursePromotion> findActivePromotions(
         @Param("courseId") Long courseId,
+        @Param("status") PromotionStatus status,
+        @Param("now") Instant now
+    );
+
+    /**
+     * Lấy danh sách khuyến mãi đang hiệu lực theo tập {@code courseIds} (batch tránh N+1).
+     */
+    @EntityGraph(attributePaths = "course")
+    @Query("SELECT p FROM CoursePromotion p WHERE p.course.id IN :courseIds AND p.status = :status " +
+           "AND p.startAt <= :now AND (p.endAt IS NULL OR p.endAt >= :now) ORDER BY p.discountPercent DESC")
+    List<CoursePromotion> findActivePromotionsByCourseIds(
+        @Param("courseIds") Collection<Long> courseIds,
         @Param("status") PromotionStatus status,
         @Param("now") Instant now
     );

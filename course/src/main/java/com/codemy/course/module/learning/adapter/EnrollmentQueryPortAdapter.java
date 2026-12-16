@@ -8,6 +8,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
@@ -47,5 +51,23 @@ public class EnrollmentQueryPortAdapter implements EnrollmentQueryPort {
             courseId,
             Arrays.asList(EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED)
         );
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Long, Long> countEnrolledStudentsByCourseIds(Collection<Long> courseIds) {
+        if (courseIds == null || courseIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<Long, Long> result = new HashMap<>();
+        for (Object[] row : enrollmentRepository.countByCourseIdInAndStatusIn(
+            courseIds,
+            Arrays.asList(EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED)
+        )) {
+            if (row[0] != null && row[1] != null) {
+                result.put(((Number) row[0]).longValue(), ((Number) row[1]).longValue());
+            }
+        }
+        return result;
     }
 }

@@ -49,6 +49,7 @@ public class SecurityConfiguration extends ResourceServerConfigurerAdapter {
                 "/api/categories/*",
                 "/api/courses",
                 "/api/courses/*",
+                "/api/courses/slug/*",
                 "/api/courses/*/sections",
                 "/api/courses/*/reviews",
                 "/api/courses/*/promotions",
@@ -58,7 +59,6 @@ public class SecurityConfiguration extends ResourceServerConfigurerAdapter {
             .antMatchers("/api/**").authenticated()
             .antMatchers("/management/health").permitAll()
             .antMatchers("/management/info").permitAll()
-            .antMatchers("/management/prometheus").permitAll()
             .antMatchers("/management/**").hasAuthority(AuthoritiesConstants.ADMIN);
     }
 

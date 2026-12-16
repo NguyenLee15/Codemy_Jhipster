@@ -2,13 +2,17 @@ package com.codemy.course.module.course.service.impl;
 
 import com.codemy.course.module.course.domain.Category;
 import com.codemy.course.module.course.domain.Course;
+import com.codemy.course.module.course.domain.CoursePromotion;
 import com.codemy.course.module.course.domain.enumeration.CourseStatus;
+import com.codemy.course.module.course.domain.enumeration.PromotionStatus;
 import com.codemy.course.module.course.mapper.CourseMapper;
 import com.codemy.course.module.course.policy.CourseAccessPolicy;
 import com.codemy.course.module.course.repository.CategoryRepository;
+import com.codemy.course.module.course.repository.CoursePromotionRepository;
 import com.codemy.course.module.course.repository.CourseRepository;
 import com.codemy.course.module.course.service.CourseService;
 import com.codemy.course.module.course.service.dto.CourseDTO;
+import com.codemy.course.module.learning.port.EnrollmentQueryPort;
 import com.codemy.course.module.shared.exception.DomainAlertException;
 import com.codemy.course.module.shared.port.UserDirectoryPort;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +21,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -28,8 +39,8 @@ public class CourseServiceImpl implements CourseService {
     private final CourseRepository courseRepository;
     private final CategoryRepository categoryRepository;
     private final CourseMapper courseMapper;
-    private final com.codemy.course.module.learning.port.EnrollmentQueryPort enrollmentQueryPort;
-    private final com.codemy.course.module.course.repository.CoursePromotionRepository coursePromotionRepository;
+    private final EnrollmentQueryPort enrollmentQueryPort;
+    private final CoursePromotionRepository coursePromotionRepository;
     private final CourseAccessPolicy courseAccessPolicy;
     private final UserDirectoryPort userDirectoryPort;
 
@@ -81,7 +92,21 @@ public class CourseServiceImpl implements CourseService {
     @Override
     @Transactional(readOnly = true)
     public Page<CourseDTO> findPublished(Pageable pageable) {
-        return courseRepository.findAllByStatus(CourseStatus.PUBLISHED, pageable).map(this::enrichDto);
+        Page<Course> page = courseRepository.findAllByStatus(CourseStatus.PUBLISHED, pageable);
+        List<Long> courseIds = page.getContent().stream().map(Course::getId).collect(Collectors.toList());
+        if (courseIds.isEmpty()) {
+            return page.map(courseMapper::toDto);
+        }
+        Map<Long, Long> studentCounts = enrollmentQueryPort.countEnrolledStudentsByCourseIds(courseIds);
+        Map<Long, List<CoursePromotion>> promosByCourse = coursePromotionRepository
+            .findActivePromotionsByCourseIds(courseIds, PromotionStatus.ACTIVE, Instant.now())
+            .stream()
+            .collect(Collectors.groupingBy(p -> p.getCourse().getId()));
+        return page.map(course -> enrichDto(
+            course,
+            studentCounts.getOrDefault(course.getId(), 0L),
+            promosByCourse.getOrDefault(course.getId(), Collections.emptyList())
+        ));
     }
 
     /**
@@ -90,31 +115,42 @@ public class CourseServiceImpl implements CourseService {
     @Override
     @Transactional(readOnly = true)
     public Optional<CourseDTO> findOne(Long id) {
-        return courseRepository.findOneWithCategoryById(id).map(course -> {
-            if (course.getStatus() != CourseStatus.PUBLISHED
-                && !CourseAccessSupport.canManageCourse(course, courseAccessPolicy, userDirectoryPort)) {
-                throw new DomainAlertException("Bạn không có quyền xem khóa học chưa xuất bản", ENTITY_NAME, "forbidden");
-            }
-            return enrichDto(course);
-        });
+        return courseRepository.findOneWithCategoryById(id).map(this::toVisibleDto);
     }
 
-    private CourseDTO enrichDto(Course course) {
+    /**
+     * Lấy chi tiết khóa học theo slug (chỉ admin/giảng viên sở hữu mới xem được khóa học chưa xuất bản).
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CourseDTO> findOneBySlug(String slug) {
+        return courseRepository.findOneWithCategoryBySlug(slug).map(this::toVisibleDto);
+    }
+
+    private CourseDTO toVisibleDto(Course course) {
+        if (course.getStatus() != CourseStatus.PUBLISHED
+            && !CourseAccessSupport.canManageCourse(course, courseAccessPolicy, userDirectoryPort)) {
+            throw new DomainAlertException("Bạn không có quyền xem khóa học chưa xuất bản", ENTITY_NAME, "forbidden");
+        }
+        long studentCount = enrollmentQueryPort.countEnrolledStudents(course.getId());
+        List<CoursePromotion> promos = coursePromotionRepository.findActivePromotions(
+            course.getId(),
+            PromotionStatus.ACTIVE,
+            Instant.now()
+        );
+        return enrichDto(course, studentCount, promos);
+    }
+
+    private CourseDTO enrichDto(Course course, long studentCount, List<CoursePromotion> promos) {
         CourseDTO dto = courseMapper.toDto(course);
-        dto.setStudentCount(enrollmentQueryPort.countEnrolledStudents(course.getId()));
-        java.util.List<com.codemy.course.module.course.domain.CoursePromotion> promos =
-            coursePromotionRepository.findActivePromotions(
-                course.getId(),
-                com.codemy.course.module.course.domain.enumeration.PromotionStatus.ACTIVE,
-                java.time.Instant.now()
-            );
-        if (!promos.isEmpty() && course.getPrice() != null && course.getPrice().compareTo(java.math.BigDecimal.ZERO) > 0) {
-            java.math.BigDecimal percentBd = promos.get(0).getDiscountPercent();
+        dto.setStudentCount(studentCount);
+        if (!promos.isEmpty() && course.getPrice() != null && course.getPrice().compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal percentBd = promos.get(0).getDiscountPercent();
             Integer percent = percentBd != null ? percentBd.intValue() : null;
             if (percent != null && percent > 0 && percent <= 100) {
-                java.math.BigDecimal factor = java.math.BigDecimal.valueOf(100 - percent)
-                    .divide(java.math.BigDecimal.valueOf(100), 4, java.math.RoundingMode.HALF_UP);
-                dto.setSalePrice(course.getPrice().multiply(factor).setScale(2, java.math.RoundingMode.HALF_UP));
+                BigDecimal factor = BigDecimal.valueOf(100 - percent)
+                    .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+                dto.setSalePrice(course.getPrice().multiply(factor).setScale(2, RoundingMode.HALF_UP));
                 dto.setDiscountPercent(percent);
             }
         }

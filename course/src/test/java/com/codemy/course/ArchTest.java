@@ -105,4 +105,26 @@ class ArchTest {
             .because("Web layer methods must not be @Transactional")
             .check(importedClasses);
     }
+
+    @Test
+    void policyLayerShouldNotDependOnRepositories() {
+        noClasses()
+            .that()
+                .resideInAnyPackage("com.codemy.course.module..policy..")
+            .should().dependOnClassesThat()
+                .resideInAnyPackage("com.codemy.course.module..repository..")
+            .because("Policy layer must remain pure domain authorization without repository access")
+            .check(importedClasses);
+    }
+
+    @Test
+    void usecaseAndServiceShouldNotDependOnWebErrors() {
+        noClasses()
+            .that()
+                .resideInAnyPackage("com.codemy.course.module..usecase..", "com.codemy.course.module..service..")
+            .should().dependOnClassesThat()
+                .resideInAnyPackage("com.codemy.course.web.rest.errors..")
+            .because("Usecase and service layers must throw DomainAlertException instead of web.rest.errors")
+            .check(importedClasses);
+    }
 }

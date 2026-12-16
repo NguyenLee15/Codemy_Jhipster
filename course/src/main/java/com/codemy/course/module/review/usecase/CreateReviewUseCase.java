@@ -13,11 +13,14 @@ import com.codemy.course.module.shared.port.UserDirectoryPort;
 import com.codemy.course.module.shared.port.dto.UserBasicInfo;
 import com.codemy.course.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -26,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 @Component
@@ -39,8 +43,13 @@ public class CreateReviewUseCase {
     private final EnrollmentQueryPort enrollmentQueryPort;
     private final UserDirectoryPort userDirectoryPort;
     private final ReviewTransactionPublisher reviewTransactionPublisher;
+    private TransactionTemplate transactionTemplate;
 
-    @Transactional
+    @Autowired(required = false)
+    void setTransactionTemplate(ObjectProvider<TransactionTemplate> provider) {
+        this.transactionTemplate = provider != null ? provider.getIfAvailable() : null;
+    }
+
     public ReviewDTO upsertReview(Long courseId, CreateReviewRequest request) {
         String login = SecurityUtils.getCurrentUserLogin()
             .orElseThrow(() -> new DomainAlertException("Vui lòng đăng nhập để tiếp tục", ENTITY_NAME, "unauthenticated"));
@@ -54,28 +63,20 @@ public class CreateReviewUseCase {
             throw new DomainAlertException("Bạn cần đăng ký khóa học trước khi đánh giá", ENTITY_NAME, "notenrolled");
         }
 
-        Review review = reviewRepository.findOneByUserIdAndCourseId(user.getId(), courseId)
-            .orElseGet(() -> {
-                Review created = new Review();
-                created.setUserId(user.getId());
-                created.setCourseId(courseId);
-                return created;
-            });
-
-        review.setRating(request.getRating());
-        review.setComment(request.getComment());
         Review saved;
         try {
-            saved = reviewRepository.saveAndFlush(review);
+            saved = runInTx(() -> upsertAndPublish(user.getId(), courseId, request));
         } catch (DataIntegrityViolationException ex) {
-            Review existing = reviewRepository.findOneByUserIdAndCourseId(user.getId(), courseId)
-                .orElseThrow(() -> ex);
-            existing.setRating(request.getRating());
-            existing.setComment(request.getComment());
-            saved = reviewRepository.save(existing);
+            saved = runInTx(() -> {
+                Review existing = reviewRepository.findOneByUserIdAndCourseId(user.getId(), courseId)
+                    .orElseThrow(() -> ex);
+                existing.setRating(request.getRating());
+                existing.setComment(request.getComment());
+                Review updated = reviewRepository.save(existing);
+                publishUpdatedStats(courseId);
+                return updated;
+            });
         }
-
-        publishUpdatedStats(courseId);
 
         return new ReviewDTO(
             saved.getId(),
@@ -86,6 +87,26 @@ public class CreateReviewUseCase {
             saved.getComment(),
             saved.getCreatedDate()
         );
+    }
+
+    private Review upsertAndPublish(Long userId, Long courseId, CreateReviewRequest request) {
+        Review review = reviewRepository.findOneByUserIdAndCourseId(userId, courseId)
+            .orElseGet(() -> {
+                Review created = new Review();
+                created.setUserId(userId);
+                created.setCourseId(courseId);
+                return created;
+            });
+
+        review.setRating(request.getRating());
+        review.setComment(request.getComment());
+        Review saved = reviewRepository.saveAndFlush(review);
+        publishUpdatedStats(courseId);
+        return saved;
+    }
+
+    private <T> T runInTx(Supplier<T> action) {
+        return transactionTemplate != null ? transactionTemplate.execute(status -> action.get()) : action.get();
     }
 
     @Transactional(readOnly = true)

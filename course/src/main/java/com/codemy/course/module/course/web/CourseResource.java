@@ -36,6 +36,11 @@ public class CourseResource {
         return courseApiFacade.listPublished(pageable);
     }
 
+    @GetMapping("/slug/{slug}")
+    public ResponseEntity<CourseDTO> getCourseBySlug(@PathVariable String slug) {
+        return courseApiFacade.getOneBySlug(slug);
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<CourseDTO> getCourse(@PathVariable Long id) {
         return courseApiFacade.getOne(id);

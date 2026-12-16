@@ -10,8 +10,10 @@ import com.codemy.course.module.course.repository.LessonRepository;
 import com.codemy.course.module.course.repository.LessonResourceRepository;
 import com.codemy.course.module.course.service.LessonResourceService;
 import com.codemy.course.module.course.service.dto.LessonResourceDTO;
+import com.codemy.course.module.learning.port.EnrollmentQueryPort;
 import com.codemy.course.module.shared.exception.DomainAlertException;
 import com.codemy.course.module.shared.port.UserDirectoryPort;
+import com.codemy.course.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,6 +30,7 @@ public class LessonResourceServiceImpl implements LessonResourceService {
     private final LessonResourceRepository lessonResourceRepository;
     private final CourseAccessPolicy courseAccessPolicy;
     private final UserDirectoryPort userDirectoryPort;
+    private final EnrollmentQueryPort enrollmentQueryPort;
 
     /**
      * Thêm tài nguyên đính kèm cho bài học (chỉ admin hoặc giảng viên sở hữu khóa học).
@@ -57,7 +60,7 @@ public class LessonResourceServiceImpl implements LessonResourceService {
     }
 
     /**
-     * Lấy danh sách tài nguyên của bài học (public chỉ xem được bài học PUBLISHED có freePreview = true).
+     * Lấy danh sách tài nguyên của bài học (cho phép admin/giảng viên sở hữu, học viên đã đăng ký, hoặc bài học PUBLISHED có freePreview = true).
      */
     @Override
     @Transactional(readOnly = true)
@@ -66,13 +69,24 @@ public class LessonResourceServiceImpl implements LessonResourceService {
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy bài học", ENTITY_NAME, "lessonnotfound"));
         Course course = lesson.getSection().getCourse();
         boolean privileged = CourseAccessSupport.canManageCourse(course, courseAccessPolicy, userDirectoryPort);
-        boolean publicFreePreview = course.getStatus() == CourseStatus.PUBLISHED
-            && lesson.getStatus() == LessonStatus.PUBLISHED
-            && Boolean.TRUE.equals(lesson.getFreePreview());
-        if (!privileged && !publicFreePreview) {
+        boolean publishedLesson = course.getStatus() == CourseStatus.PUBLISHED
+            && lesson.getStatus() == LessonStatus.PUBLISHED;
+        boolean publicFreePreview = publishedLesson && Boolean.TRUE.equals(lesson.getFreePreview());
+        boolean enrolledLearner = publishedLesson && isEnrolledLearner(course.getId());
+        if (!privileged && !publicFreePreview && !enrolledLearner) {
             throw new DomainAlertException("Bạn không có quyền truy cập tài nguyên bài học này", ENTITY_NAME, "forbidden");
         }
         return lessonResourceRepository.findAllByLessonId(lessonId, pageable).map(this::toDto);
+    }
+
+    private boolean isEnrolledLearner(Long courseId) {
+        if (!SecurityUtils.isAuthenticated()) {
+            return false;
+        }
+        return SecurityUtils.getCurrentUserLogin()
+            .flatMap(userDirectoryPort::findByLogin)
+            .map(actor -> enrollmentQueryPort.hasCourseAccess(actor.getId(), courseId))
+            .orElse(false);
     }
 
     private LessonResourceDTO toDto(LessonResource entity) {

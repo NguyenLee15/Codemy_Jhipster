@@ -125,7 +125,7 @@ public class CreateOrderUseCase {
         Order order = orderRepository.findOneWithItemsByOrderCode(orderCode)
             .orElseThrow(() -> new DomainAlertException("Không tìm thấy đơn hàng", ENTITY_NAME, "ordernotfound"));
 
-        if (orderAccessPolicy.canView(order, user.getId(), isAdmin)) {
+        if (!orderAccessPolicy.canView(order, user.getId(), isAdmin)) {
             throw new DomainAlertException("Bạn không có quyền xem đơn hàng này", ENTITY_NAME, "forbidden");
         }
         Instant paidAt = null;
