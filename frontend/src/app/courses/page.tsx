@@ -34,6 +34,7 @@ function CoursesContent() {
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<CategoryTree[]>([]);
   const [keyword, setKeyword] = useState(initialQuery);
+  const [debouncedKeyword, setDebouncedKeyword] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(initialCategory || null);
   const [selectedLevel, setSelectedLevel] = useState("ALL");
   const [priceFilter, setPriceFilter] = useState<"ALL" | "FREE" | "PAID">("ALL");
@@ -42,17 +43,23 @@ function CoursesContent() {
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const pageSize = 12;
 
-  // Sync category param from URL
+  // Sync category and query params from URL
   useEffect(() => {
     const cat = searchParams.get("category");
+    const q = searchParams.get("q") || "";
     setSelectedCategory(cat || null);
+    setKeyword(q);
+    setDebouncedKeyword(q);
     setPage(0);
   }, [searchParams]);
 
+  // Debounce keyword input (300ms)
   useEffect(() => {
-    setKeyword(searchParams.get("q") || "");
-    setPage(0);
-  }, [searchParams]);
+    const timer = setTimeout(() => {
+      setDebouncedKeyword(keyword);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [keyword]);
 
   // Fetch Category Tree
   useEffect(() => {
@@ -93,8 +100,8 @@ function CoursesContent() {
         size: String(pageSize),
         sort: sortParam,
       });
-      if (keyword.trim()) {
-        params.set("keyword", keyword.trim());
+      if (debouncedKeyword.trim()) {
+        params.set("keyword", debouncedKeyword.trim());
       }
       if (selectedCategory) {
         if (/^\d+$/.test(selectedCategory)) {
@@ -127,7 +134,7 @@ function CoursesContent() {
         setLoading(false);
       }
     }
-  }, [page, sortBy, keyword, selectedCategory, selectedLevel, priceFilter]);
+  }, [page, sortBy, debouncedKeyword, selectedCategory, selectedLevel, priceFilter]);
 
   useEffect(() => {
     const controller = new AbortController();

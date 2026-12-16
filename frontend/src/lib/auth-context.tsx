@@ -93,6 +93,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.warn("Lỗi khi gọi /auth/logout:", err);
     } finally {
       setUser(null);
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("codemy_cart");
+        window.dispatchEvent(new CustomEvent("codemy:cart-cleared"));
+      }
     }
   };
 

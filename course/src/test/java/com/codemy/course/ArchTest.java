@@ -71,6 +71,27 @@ class ArchTest {
     }
 
     @Test
+    void courseModuleShouldNotAccessOtherModulesInternalsDirectly() {
+        noClasses()
+            .that()
+                .resideInAnyPackage("com.codemy.course.module.course..")
+            .should().dependOnClassesThat()
+                .resideInAnyPackage(
+                    "com.codemy.course.module.learning.repository..",
+                    "com.codemy.course.module.learning.service..",
+                    "com.codemy.course.module.learning.domain",
+                    "com.codemy.course.module.order.repository..",
+                    "com.codemy.course.module.order.service..",
+                    "com.codemy.course.module.order.domain",
+                    "com.codemy.course.module.review.repository..",
+                    "com.codemy.course.module.review.service..",
+                    "com.codemy.course.module.review.domain"
+                )
+            .because("Course module must communicate with other modules through port/event only")
+            .check(importedClasses);
+    }
+
+    @Test
     void reviewModuleShouldNotAccessOtherModulesInternalsDirectly() {
         noClasses()
             .that()

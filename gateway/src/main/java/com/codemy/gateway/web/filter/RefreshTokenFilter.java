@@ -10,6 +10,7 @@ import org.springframework.security.oauth2.common.exceptions.InvalidTokenExcepti
 import org.springframework.security.oauth2.common.exceptions.UnauthorizedClientException;
 import org.springframework.security.oauth2.provider.token.TokenStore;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.filter.GenericFilterBean;
 
 import javax.servlet.FilterChain;
@@ -51,8 +52,8 @@ public class RefreshTokenFilter extends GenericFilterBean {
         HttpServletResponse httpServletResponse = (HttpServletResponse) servletResponse;
         try {
             httpServletRequest = refreshTokensIfExpiring(httpServletRequest, httpServletResponse);
-        } catch (ClientAuthenticationException ex) {
-            log.warn("Security exception: could not refresh tokens", ex);
+        } catch (ClientAuthenticationException | RestClientException ex) {
+            log.warn("Security/upstream exception: could not refresh tokens", ex);
             httpServletRequest = authenticationService.stripTokens(httpServletRequest);
         }
         filterChain.doFilter(httpServletRequest, servletResponse);

@@ -97,7 +97,7 @@ public class HandlePayOSWebhookUseCase {
             return transactionTemplate.execute(status -> processPaidWebhook(payload, data, orderCodeObj));
         } catch (ObjectOptimisticLockingFailureException | DataIntegrityViolationException ex) {
             Boolean alreadyPaid = transactionTemplate.execute(status ->
-                resolveOrder(String.valueOf(orderCodeObj))
+                resolveOrderForUpdate(String.valueOf(orderCodeObj))
                     .map(o -> o.getStatus() == OrderStatus.PAID)
                     .orElse(false)
             );
@@ -114,14 +114,13 @@ public class HandlePayOSWebhookUseCase {
         Map<String, Object> data,
         Object orderCodeObj
     ) {
-        Optional<Order> orderOpt = resolveOrder(String.valueOf(orderCodeObj));
+        Optional<Order> orderOpt = resolveOrderForUpdate(String.valueOf(orderCodeObj));
         if (orderOpt.isEmpty()) {
             recordMetric("not_found");
             return errorResponse("Order Not Found: " + orderCodeObj);
         }
 
-        Order resolved = orderOpt.get();
-        Order order = orderRepository.findOneByIdForUpdate(resolved.getId()).orElse(resolved);
+        Order order = orderOpt.get();
         if (order.getStatus() == OrderStatus.PAID) {
             recordMetric("duplicate");
             return successResponse("Success (Already paid)");
@@ -175,7 +174,7 @@ public class HandlePayOSWebhookUseCase {
         }
     }
 
-    private Optional<Order> resolveOrder(String orderCodeStr) {
+    private Optional<Order> resolveOrderForUpdate(String orderCodeStr) {
         try {
             long rawCode = Long.parseLong(orderCodeStr);
             long id;
@@ -186,18 +185,18 @@ public class HandlePayOSWebhookUseCase {
             } else {
                 id = rawCode;
             }
-            Optional<Order> byId = orderRepository.findOneWithItemsById(id);
+            Optional<Order> byId = orderRepository.findOneByIdForUpdate(id);
             if (byId.isPresent()) {
                 return byId;
             }
         } catch (NumberFormatException ignored) {
             // Thử tìm theo mã đơn hàng dạng chuỗi bên dưới
         }
-        Optional<Order> byCode = orderRepository.findOneWithItemsByOrderCode(orderCodeStr);
+        Optional<Order> byCode = orderRepository.findOneByOrderCodeForUpdate(orderCodeStr);
         if (byCode.isPresent()) {
             return byCode;
         }
-        return orderRepository.findOneWithItemsByOrderCode("ORD-" + orderCodeStr);
+        return orderRepository.findOneByOrderCodeForUpdate("ORD-" + orderCodeStr);
     }
 
     private BigDecimal parseAmount(Object amountObj) {

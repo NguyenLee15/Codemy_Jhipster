@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2, BookOpen, ExternalLink, X, AlertCircle, Check, Pencil, RefreshCw } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
@@ -39,7 +39,7 @@ export default function AdminCoursesPage() {
   const [totalItems, setTotalItems] = useState(0);
   const pageSize = 20;
 
-  const fetchCourses = async (targetPage = page) => {
+  const fetchCourses = useCallback(async (targetPage = page) => {
     try {
       const res = await api.get(`/services/course/api/courses/admin?page=${targetPage}&size=${pageSize}`);
       const list = Array.isArray(res.data) ? res.data : (res.data?.content || []);
@@ -52,10 +52,13 @@ export default function AdminCoursesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [page]);
 
   useEffect(() => {
-    fetchCourses(page);
+    void fetchCourses(page);
+  }, [fetchCourses, page]);
+
+  useEffect(() => {
     // Load categories
     api.get("/services/course/api/categories?page=0&size=100").then((res) => {
       setCategories(Array.isArray(res.data) ? res.data : []);

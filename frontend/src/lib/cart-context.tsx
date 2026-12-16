@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { toast } from "sonner";
 
 export interface CartItem {
@@ -26,6 +26,8 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const itemsRef = useRef<CartItem[]>([]);
+  itemsRef.current = items;
 
   useEffect(() => {
     try {
@@ -41,36 +43,45 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const persist = useCallback((next: CartItem[]) => {
-    setItems(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage quota errors
-    }
+  const persist = useCallback((updater: (prev: CartItem[]) => CartItem[]) => {
+    setItems((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const handleClear = () => setItems([]);
+    window.addEventListener("codemy:cart-cleared", handleClear);
+    return () => window.removeEventListener("codemy:cart-cleared", handleClear);
   }, []);
 
   const addItem = useCallback(
     (item: CartItem) => {
-      if (items.some((i) => i.id === item.id)) {
+      if (itemsRef.current.some((i) => i.id === item.id)) {
         toast.info("Khóa học đã có trong giỏ hàng.");
         return;
       }
-      persist([...items, item]);
+      persist((prev) => (prev.some((i) => i.id === item.id) ? prev : [...prev, item]));
       toast.success("Đã thêm vào giỏ hàng!");
     },
-    [items, persist]
+    [persist]
   );
 
   const removeItem = useCallback(
     (courseId: number) => {
-      persist(items.filter((i) => i.id !== courseId));
+      persist((prev) => prev.filter((i) => i.id !== courseId));
     },
-    [items, persist]
+    [persist]
   );
 
   const clearCart = useCallback(() => {
-    persist([]);
+    persist(() => []);
   }, [persist]);
 
   const isInCart = useCallback(

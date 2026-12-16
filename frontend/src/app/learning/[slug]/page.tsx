@@ -295,10 +295,17 @@ export default function LearningPlayerPage() {
   const [hasReviewed, setHasReviewed] = useState(false);
 
   useEffect(() => {
+    setHasReviewed(false);
+    setRating(5);
+    setComment("");
+    setReviewError(null);
+    setReviewSuccess(null);
     if (!data?.courseId || !user?.id) return;
+    const controller = new AbortController();
     api
-      .get(`/services/course/api/courses/${data.courseId}/reviews?page=0&size=50`)
+      .get(`/services/course/api/courses/${data.courseId}/reviews?page=0&size=50`, { signal: controller.signal })
       .then((res) => {
+        if (controller.signal.aborted) return;
         const list = Array.isArray(res.data) ? res.data : res.data?.content || [];
         const mine = list.find((r: any) => Number(r.userId) === Number(user.id));
         if (mine) {
@@ -308,6 +315,7 @@ export default function LearningPlayerPage() {
         }
       })
       .catch(() => {});
+    return () => controller.abort();
   }, [data?.courseId, user?.id]);
   const [togglingLessonId, setTogglingLessonId] = useState<number | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
@@ -325,6 +333,8 @@ export default function LearningPlayerPage() {
   const pendingPositionsRef = useRef(new Map<number, number>());
   const positionSaveInFlightRef = useRef(false);
   const positionSaveFailureNotifiedRef = useRef(false);
+  const activeCourseIdRef = useRef<number | undefined>(undefined);
+  activeCourseIdRef.current = data?.courseId;
 
   // Load course learning data
   useEffect(() => {
@@ -584,20 +594,23 @@ export default function LearningPlayerPage() {
     if (Math.abs(currentPos - lastSavedPosition) < 5
         && !pendingPositionsRef.current.has(lessonId)) return;
 
+    const courseIdForSave = data?.courseId;
+    if (!courseIdForSave) return;
+
     pendingPositionsRef.current.set(lessonId, currentPos);
     if (positionSaveInFlightRef.current) return;
 
     positionSaveInFlightRef.current = true;
     void (async () => {
       while (pendingPositionsRef.current.size > 0) {
+        if (activeCourseIdRef.current !== courseIdForSave) break;
         const [nextLessonId, nextPosition] = pendingPositionsRef.current.entries().next().value as [number, number];
         pendingPositionsRef.current.delete(nextLessonId);
         try {
-          if (data?.courseId) {
-            await api.put(`/services/course/api/learning/courses/${data.courseId}/lessons/${nextLessonId}/progress`, {
-              lastPositionSeconds: nextPosition
-            });
-          }
+          await api.put(`/services/course/api/learning/courses/${courseIdForSave}/lessons/${nextLessonId}/progress`, {
+            lastPositionSeconds: nextPosition
+          });
+          if (activeCourseIdRef.current !== courseIdForSave) break;
           savedPositionsRef.current.set(nextLessonId, nextPosition);
           positionSaveFailureNotifiedRef.current = false;
         } catch (error) {
