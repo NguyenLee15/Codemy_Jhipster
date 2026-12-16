@@ -49,12 +49,12 @@ export default function MyOrdersPage() {
   const [cancellingCode, setCancellingCode] = useState<string | null>(null);
   const pageSize = 10;
 
-  const fetchOrders = useCallback(async (pageIndex = page, filterStatus = statusFilter) => {
+  const fetchOrders = useCallback(async (pageIndex = page, filterStatus = statusFilter, signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
       const statusParam = filterStatus !== "ALL" ? `&status=${filterStatus}` : "";
-      const res = await api.get(`/services/course/api/orders/my?page=${pageIndex}&size=${pageSize}${statusParam}`);
+      const res = await api.get(`/services/course/api/orders/my?page=${pageIndex}&size=${pageSize}${statusParam}`, { signal });
       const list = Array.isArray(res.data)
         ? res.data
         : Array.isArray(res.data?.content)
@@ -69,10 +69,14 @@ export default function MyOrdersPage() {
       const rawHeader = res.headers?.["x-total-count"];
       const headerTotal = rawHeader != null && rawHeader !== "" ? Number(rawHeader) : NaN;
       setTotalItems(Number.isFinite(headerTotal) ? headerTotal : sorted.length);
-    } catch (err) {
-      setError(getErrorMessage(err, "Không thể tải lịch sử đơn hàng."));
+    } catch (err: any) {
+      if (err?.name !== "CanceledError" && err?.code !== "ERR_CANCELED") {
+        setError(getErrorMessage(err, "Không thể tải lịch sử đơn hàng."));
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, [page, statusFilter]);
 
@@ -82,7 +86,9 @@ export default function MyOrdersPage() {
       return;
     }
     if (user) {
-      void fetchOrders(page, statusFilter);
+      const controller = new AbortController();
+      void fetchOrders(page, statusFilter, controller.signal);
+      return () => controller.abort();
     }
   }, [user, isLoading, router, page, statusFilter, fetchOrders]);
 

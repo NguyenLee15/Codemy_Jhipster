@@ -56,6 +56,15 @@ export default function AdminUsersPage() {
     fetchUsers();
   }, [fetchUsers]);
 
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen]);
+
   const handleToggleStatus = async (id: number, currentStatus: string) => {
     if (busyUserId === id) return;
     const newStatus = currentStatus === "ACTIVE" ? "BANNED" : "ACTIVE";
@@ -181,6 +190,7 @@ export default function AdminUsersPage() {
         <div className="relative w-full sm:w-80">
           <input
             type="text"
+            aria-label="Tìm kiếm người dùng theo email hoặc họ tên"
             placeholder="Tìm theo email hoặc họ tên..."
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}

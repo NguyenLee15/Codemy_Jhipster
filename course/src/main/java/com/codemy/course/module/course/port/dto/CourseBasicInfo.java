@@ -18,4 +18,9 @@ public class CourseBasicInfo {
     private final String slug;
     private final BigDecimal price;
     private final CourseStatus status;
+    private final String thumbnailUrl;
+
+    public CourseBasicInfo(Long id, Long instructorId, String title, String slug, BigDecimal price, CourseStatus status) {
+        this(id, instructorId, title, slug, price, status, null);
+    }
 }

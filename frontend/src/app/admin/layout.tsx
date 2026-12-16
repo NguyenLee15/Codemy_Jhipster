@@ -12,7 +12,8 @@ import {
   ArrowLeft,
   ShieldAlert,
   ShieldCheck,
-  Tag
+  Tag,
+  GraduationCap
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 
@@ -25,14 +26,19 @@ function ForbiddenView() {
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          router.push("/");
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [router]);
+  }, []);
+
+  React.useEffect(() => {
+    if (countdown === 0) {
+      router.push("/");
+    }
+  }, [countdown, router]);
 
   return (
     <div className="min-h-[75vh] w-full flex flex-col items-center justify-center px-4 py-16 text-center bg-slate-50">
@@ -100,6 +106,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { label: "Quản lý Đơn hàng", href: "/admin/orders", icon: ShoppingBag },
     { label: "Khuyến mãi & Giảm giá", href: "/admin/promotions", icon: Tag },
     { label: "Quản lý Học viên", href: "/admin/users", icon: Users },
+    { label: "Quản lý Ghi danh", href: "/admin/enrollments", icon: GraduationCap },
     { label: "Quản lý Danh mục", href: "/admin/categories", icon: Layers },
     { label: "Nhật ký Bảo mật", href: "/admin/audits", icon: ShieldCheck },
   ];

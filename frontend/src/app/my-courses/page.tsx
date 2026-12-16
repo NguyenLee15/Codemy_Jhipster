@@ -48,6 +48,7 @@ export default function MyCoursesPage() {
           ...e,
           courseTitle: e.courseTitle || `Khóa học #${e.courseId}`,
           courseSlug: e.courseSlug || String(e.courseId),
+          thumbnailUrl: e.thumbnailUrl || undefined,
           progressPercent: Number.isFinite(Number(e.progressPercent)) ? Number(e.progressPercent) : 0,
         }));
       setCourses(enriched);

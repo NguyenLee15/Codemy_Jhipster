@@ -160,7 +160,8 @@ public class CourseQueryPortAdapter implements CourseQueryPort {
             course.getTitle(),
             course.getSlug(),
             course.getPrice(),
-            course.getStatus()
+            course.getStatus(),
+            course.getThumbnailUrl()
         );
     }
 

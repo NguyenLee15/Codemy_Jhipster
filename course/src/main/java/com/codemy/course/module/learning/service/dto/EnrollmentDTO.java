@@ -17,9 +17,23 @@ public class EnrollmentDTO implements Serializable {
     private final Instant enrolledAt;
     private final String courseTitle;
     private final String courseSlug;
+    private final String thumbnailUrl;
     private final Integer progressPercent;
 
     public EnrollmentDTO(Long id, Long userId, Long courseId, EnrollmentStatus status, Instant enrolledAt) {
-        this(id, userId, courseId, status, enrolledAt, null, null, null);
+        this(id, userId, courseId, status, enrolledAt, null, null, null, null);
+    }
+
+    public EnrollmentDTO(
+        Long id,
+        Long userId,
+        Long courseId,
+        EnrollmentStatus status,
+        Instant enrolledAt,
+        String courseTitle,
+        String courseSlug,
+        Integer progressPercent
+    ) {
+        this(id, userId, courseId, status, enrolledAt, courseTitle, courseSlug, null, progressPercent);
     }
 }

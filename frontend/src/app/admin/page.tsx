@@ -133,6 +133,35 @@ export default function AdminDashboardPage() {
         })}
       </div>
 
+      {/* Order Status Breakdown */}
+      {orders.length > 0 && (
+        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+          <h2 className="font-bold text-base text-slate-900">Phân bổ trạng thái đơn hàng (gần đây)</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+            {[
+              { key: "PAID", label: "Đã thanh toán", bar: "bg-emerald-500", text: "text-emerald-700" },
+              { key: "PENDING", label: "Chờ thanh toán", bar: "bg-amber-500", text: "text-amber-700" },
+              { key: "CANCELLED", label: "Đã hủy", bar: "bg-rose-500", text: "text-rose-700" },
+              { key: "REFUNDED", label: "Hoàn tiền", bar: "bg-slate-400", text: "text-slate-700" },
+            ].map((item) => {
+              const count = orders.filter((o) => o.status === item.key).length;
+              const pct = Math.round((count * 100) / orders.length);
+              return (
+                <div key={item.key} className="space-y-1.5">
+                  <div className="flex items-center justify-between font-semibold">
+                    <span className={item.text}>{item.label}</span>
+                    <span className="tabular-nums text-slate-600">{count} ({pct}%)</span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div className={`h-full ${item.bar} rounded-full`} style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Recent Orders */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 space-y-4">
         <div className="flex items-center justify-between">

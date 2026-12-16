@@ -166,9 +166,70 @@ public class EnrollCourseUseCase {
                 enrollment.getEnrolledAt(),
                 course != null ? course.getTitle() : null,
                 course != null ? course.getSlug() : null,
+                course != null ? course.getThumbnailUrl() : null,
                 progressPercent
             );
         });
+    }
+
+    @Transactional(readOnly = true)
+    public Page<EnrollmentDTO> findAllEnrollments(Pageable pageable) {
+        Page<Enrollment> page = enrollmentRepository.findAll(pageable);
+        List<Long> courseIds = page.getContent().stream()
+            .map(Enrollment::getCourseId)
+            .distinct()
+            .collect(Collectors.toList());
+        Map<Long, CourseBasicInfo> coursesById = courseIds.isEmpty()
+            ? Collections.emptyMap()
+            : courseQueryPort.findByIds(courseIds);
+        return page.map(enrollment -> {
+            CourseBasicInfo course = coursesById.get(enrollment.getCourseId());
+            return new EnrollmentDTO(
+                enrollment.getId(),
+                enrollment.getUserId(),
+                enrollment.getCourseId(),
+                enrollment.getStatus(),
+                enrollment.getEnrolledAt(),
+                course != null ? course.getTitle() : null,
+                course != null ? course.getSlug() : null,
+                course != null ? course.getThumbnailUrl() : null,
+                null
+            );
+        });
+    }
+
+    @Transactional
+    public EnrollmentDTO enrollUserByAdmin(Long userId, Long courseId) {
+        courseQueryPort.findById(courseId)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy khóa học", ENTITY_NAME, "coursenotfound"));
+
+        Optional<Enrollment> existingOpt = enrollmentRepository.findOneByUserIdAndCourseId(userId, courseId);
+        if (existingOpt.isPresent()) {
+            Enrollment existing = existingOpt.get();
+            existing.setStatus(EnrollmentStatus.ACTIVE);
+            existing.setRevokedAt(null);
+            existing.setSource(EnrollmentSource.ADMIN);
+            if (existing.getEnrolledAt() == null) {
+                existing.setEnrolledAt(Instant.now());
+            }
+            return toDto(enrollmentRepository.save(existing));
+        }
+        Enrollment enrollment = new Enrollment();
+        enrollment.setUserId(userId);
+        enrollment.setCourseId(courseId);
+        enrollment.setSource(EnrollmentSource.ADMIN);
+        enrollment.setStatus(EnrollmentStatus.ACTIVE);
+        enrollment.setEnrolledAt(Instant.now());
+        return toDto(enrollmentRepository.save(enrollment));
+    }
+
+    @Transactional
+    public EnrollmentDTO revokeEnrollment(Long enrollmentId) {
+        Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow(() -> new DomainAlertException("Không tìm thấy lượt ghi danh", ENTITY_NAME, "notfound"));
+        enrollment.setStatus(EnrollmentStatus.CANCELLED);
+        enrollment.setRevokedAt(Instant.now());
+        return toDto(enrollmentRepository.save(enrollment));
     }
 
     private UserBasicInfo resolveCurrentUser() {

@@ -170,6 +170,8 @@ function CoursesContent() {
           </div>
 
           <button
+            type="button"
+            aria-expanded={mobileFilterOpen}
             onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
             className="lg:hidden inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl shadow-xs self-start"
           >
