@@ -3,7 +3,6 @@
 import React, { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { 
-  Search, 
   Layers, 
   RotateCcw, 
   ChevronRight, 
@@ -138,7 +137,7 @@ function CoursesContent() {
       cancelled = true;
       controller.abort();
     };
-  }, [keyword, selectedLevel, selectedCategory, priceFilter, sortBy]);
+  }, [keyword, selectedLevel, selectedCategory, priceFilter, sortBy, categories]);
 
   const resetFilters = () => {
     setKeyword("");

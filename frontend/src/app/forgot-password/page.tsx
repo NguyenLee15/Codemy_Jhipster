@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { BookOpen, Mail, ArrowLeft, AlertCircle, ArrowRight } from "lucide-react";
+import { Mail, ArrowLeft, AlertCircle, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { api, getErrorMessage } from "@/lib/api";
 

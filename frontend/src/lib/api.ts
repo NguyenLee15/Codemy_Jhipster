@@ -12,6 +12,20 @@ export const api = axios.create({
   },
 });
 
+function createCorrelationId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+api.interceptors.request.use((config) => {
+  if (!config.headers["X-Correlation-Id"]) {
+    config.headers["X-Correlation-Id"] = createCorrelationId();
+  }
+  return config;
+});
+
 let sessionExpiredDispatched = false;
 
 function clearLocalSession() {

@@ -13,8 +13,7 @@ import {
   Video,
   AlertCircle,
   ChevronRight,
-  Lock,
-  ArrowRight
+  Lock
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -79,7 +78,8 @@ function LockedCourseView({ course, curriculum }: { course: any; curriculum?: an
   const totalLessons = curriculum?.reduce((acc: number, s: any) => acc + (s.lessons?.length || 0), 0) || 0;
   const totalSections = curriculum?.length || 0;
 
-  const displayPrice = course.salePrice && course.salePrice < course.price ? course.salePrice : course.price;
+  const isPromoExpired = Boolean(course.promotionEndAt && new Date(course.promotionEndAt).getTime() <= Date.now());
+  const displayPrice = course.salePrice && course.salePrice < course.price && !isPromoExpired ? course.salePrice : course.price;
 
   const handleBuyNow = async () => {
     try {
@@ -228,11 +228,9 @@ export default function LearningPlayerPage() {
         const res = await api.get(`/services/course/api/courses/${slugOrId}`);
         return res.data;
       }
-      const listRes = await api.get("/services/course/api/courses?page=0&size=100");
-      const list = Array.isArray(listRes.data) ? listRes.data : (listRes.data?.content || []);
-      const found = list.find((item: any) => item.slug === slugOrId);
-      if (!found) throw new Error("Course not found");
-      return found;
+      const res = await api.get(`/services/course/api/courses/slug/${encodeURIComponent(slugOrId)}`);
+      if (!res.data) throw new Error("Course not found");
+      return res.data;
     }
 
     async function loadLearning() {
@@ -305,7 +303,7 @@ export default function LearningPlayerPage() {
             const secRes = await api.get(`/services/course/api/courses/${course.id}/sections?page=0&size=100`).catch(() => ({ data: [] }));
             const secs = Array.isArray(secRes.data) ? secRes.data : [];
             if (!cancelled) setLockedInfo({ course, curriculum: secs });
-          } catch (_e) {
+          } catch {
             if (cancelled) return;
             toast.error("Bạn chưa sở hữu khóa học này.");
             router.push("/courses");
@@ -422,7 +420,7 @@ export default function LearningPlayerPage() {
       if (!lesson.completed) {
         toast.success("Đã hoàn thành bài học!");
       }
-    } catch (_err) {
+    } catch {
       toast.error("Không thể cập nhật tiến độ");
     } finally {
       setTogglingLessonId(null);

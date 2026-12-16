@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Users, Shield, Ban, CheckCircle, Trash2, Search, Eye } from "lucide-react";
+import { Shield, Ban, CheckCircle, Trash2, Search, Eye } from "lucide-react";
 import Link from "next/link";
 import { api, getErrorMessage } from "@/lib/api";
 import { toast } from "sonner";

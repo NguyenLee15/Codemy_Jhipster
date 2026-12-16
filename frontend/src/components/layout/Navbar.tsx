@@ -57,7 +57,7 @@ export function Navbar() {
           }));
           setCategories(cleanCategories);
         }
-      } catch (_err) {
+      } catch {
         // Fallback default categories if offline
         setCategories([
           {

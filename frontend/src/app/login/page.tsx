@@ -535,7 +535,8 @@ function LoginContent() {
           </form>
         )}
 
-        {/* Demo accounts quick-picker */}
+        {/* Demo accounts quick-picker (dev only) */}
+        {process.env.NODE_ENV !== "production" && (
         <div className="space-y-3 border-t border-slate-200 pt-4">
           <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-700">
             <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
@@ -577,6 +578,7 @@ function LoginContent() {
             </button>
           </div>
         </div>
+        )}
       </div>
 
       {/* Minimal Footer */}

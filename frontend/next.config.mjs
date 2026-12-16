@@ -1,29 +1,35 @@
-/** @type {import('next').NextConfig} */
-const backendUrl = process.env.BACKEND_URL || "http://localhost:8080";
+import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
-if (process.env.NODE_ENV === "production" && !process.env.BACKEND_URL) {
-  throw new Error("BACKEND_URL must be configured for production builds");
-}
+/** @type {(phase: string) => import('next').NextConfig} */
+const nextConfig = (phase) => {
+  const backendUrl = process.env.BACKEND_URL || "http://localhost:8080";
 
-const nextConfig = {
-  reactStrictMode: true,
-  async rewrites() {
-    const base = backendUrl.replace(/\/+$/, "");
-    return [
-      {
-        source: '/auth/:path*',
-        destination: `${base}/auth/:path*`,
-      },
-      {
-        source: '/services/:path*',
-        destination: `${base}/services/:path*`,
-      },
-      {
-        source: '/api/:path*',
-        destination: `${base}/api/:path*`,
-      },
-    ];
-  },
+  const isNextBuild = process.argv.includes("build");
+
+  if (phase === PHASE_PRODUCTION_BUILD && isNextBuild && !process.env.BACKEND_URL) {
+    throw new Error("BACKEND_URL must be configured for production builds");
+  }
+
+  return {
+    reactStrictMode: true,
+    async rewrites() {
+      const base = backendUrl.replace(/\/+$/, "");
+      return [
+        {
+          source: '/auth/:path*',
+          destination: `${base}/auth/:path*`,
+        },
+        {
+          source: '/services/:path*',
+          destination: `${base}/services/:path*`,
+        },
+        {
+          source: '/api/:path*',
+          destination: `${base}/api/:path*`,
+        },
+      ];
+    },
+  };
 };
 
 export default nextConfig;

@@ -8,6 +8,7 @@ import { formatVND } from "@/lib/utils";
 
 export default function AdminDashboardPage() {
   const [coursesCount, setCoursesCount] = useState(0);
+  const [ordersCount, setOrdersCount] = useState(0);
   const [orders, setOrders] = useState<any[]>([]);
   const [usersCount, setUsersCount] = useState(0);
   const [revenue, setRevenue] = useState(0);
@@ -17,13 +18,19 @@ export default function AdminDashboardPage() {
     async function loadStats() {
       try {
         const [coursesRes, ordersRes, usersRes] = await Promise.all([
-          api.get("/services/course/api/courses?page=0&size=50").catch(() => ({ data: [] })),
-          api.get("/services/course/api/orders?page=0&size=50&sort=id,desc").catch(() => ({ data: [] })),
-          api.get("/services/uaa/api/users?page=0&size=50").catch(() => ({ data: [] })),
+          api.get("/services/course/api/courses?page=0&size=50").catch(() => ({ data: [], headers: {} })),
+          api.get("/services/course/api/orders?page=0&size=50&sort=id,desc").catch(() => ({ data: [], headers: {} })),
+          api.get("/services/uaa/api/users?page=0&size=50").catch(() => ({ data: [], headers: {} })),
         ]);
 
+        const parseTotal = (res: any, list: any[]) => {
+          const raw = res?.headers?.["x-total-count"];
+          const parsed = raw !== undefined ? Number(raw) : NaN;
+          return Number.isFinite(parsed) ? parsed : list.length;
+        };
+
         const cList = Array.isArray(coursesRes.data) ? coursesRes.data : (coursesRes.data?.content || []);
-        setCoursesCount(cList.length);
+        setCoursesCount(parseTotal(coursesRes, cList));
 
         const oList = Array.isArray(ordersRes.data) ? ordersRes.data : (ordersRes.data?.content || []);
         const sortedOrders = [...oList].sort((a: any, b: any) => {
@@ -32,6 +39,7 @@ export default function AdminDashboardPage() {
           return timeB - timeA;
         });
         setOrders(sortedOrders);
+        setOrdersCount(parseTotal(ordersRes, oList));
 
         const totalRev = oList
           .filter((o: any) => o.status === "PAID")
@@ -39,7 +47,7 @@ export default function AdminDashboardPage() {
         setRevenue(totalRev);
 
         const uList = Array.isArray(usersRes.data) ? usersRes.data : (usersRes.data?.content || []);
-        setUsersCount(uList.length);
+        setUsersCount(parseTotal(usersRes, uList));
       } catch (err) {
         console.error("Lỗi tải dashboard stats:", err);
       } finally {
@@ -60,7 +68,7 @@ export default function AdminDashboardPage() {
 
   const kpis = [
     { title: "Khóa học trong hệ thống", value: coursesCount, icon: BookOpen, color: "text-indigo-600", bg: "bg-indigo-50" },
-    { title: "Tổng số đơn hàng", value: orders.length, icon: ShoppingBag, color: "text-blue-600", bg: "bg-blue-50" },
+    { title: "Tổng số đơn hàng", value: ordersCount, icon: ShoppingBag, color: "text-blue-600", bg: "bg-blue-50" },
     { title: "Doanh thu thanh toán", value: formatVND(revenue), icon: DollarSign, color: "text-emerald-600", bg: "bg-emerald-50" },
     { title: "Tổng số người dùng", value: usersCount, icon: Users, color: "text-amber-600", bg: "bg-amber-50" },
   ];

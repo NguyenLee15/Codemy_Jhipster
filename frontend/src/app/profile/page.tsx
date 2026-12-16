@@ -6,7 +6,6 @@ import { User, Lock, Shield, CheckCircle2, AlertCircle, Eye, EyeOff } from "luci
 import { motion, AnimatePresence } from "framer-motion";
 import { api, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { toast } from "sonner";
 
 export default function ProfilePage() {
   const { user, refreshUser, isLoading } = useAuth();

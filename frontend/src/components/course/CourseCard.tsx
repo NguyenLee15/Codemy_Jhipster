@@ -1,4 +1,6 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Star, Clock, User, Users, ArrowRight } from "lucide-react";
 import { formatVND, formatDuration } from "@/lib/utils";
@@ -55,13 +57,20 @@ export function CourseCard({ course }: CourseCardProps) {
     badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
   };
 
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, [course.promotionEndAt]);
+
   const isFree = course.price === 0;
-  const hasDiscount = Boolean(course.salePrice && course.salePrice < course.price);
+  const isPromoExpired = Boolean(nowMs !== null && course.promotionEndAt && new Date(course.promotionEndAt).getTime() <= nowMs);
+  const hasDiscount = Boolean(course.salePrice && course.salePrice < course.price && !isPromoExpired);
   const discountPercent = course.discountPercent || (hasDiscount && course.salePrice ? Math.round(((course.price - course.salePrice) / course.price) * 100) : 0);
 
   const getRemainingPromoText = (endAt?: string | null) => {
-    if (!endAt) return null;
-    const diff = new Date(endAt).getTime() - Date.now();
+    if (!endAt || nowMs === null) return null;
+    const diff = new Date(endAt).getTime() - nowMs;
     if (diff <= 0) return null;
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     if (days >= 1) return `Ưu đãi còn ${days} ngày`;

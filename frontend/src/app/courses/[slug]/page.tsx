@@ -117,7 +117,7 @@ export default function CourseDetailPage() {
 
       if (diff <= 0) {
         setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true });
-        return;
+        return false;
       }
 
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -126,10 +126,15 @@ export default function CourseDetailPage() {
       const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
       setTimeLeft({ days, hours, minutes, seconds, isExpired: false });
+      return true;
     };
 
-    updateCountdown();
-    const timer = setInterval(updateCountdown, 1000);
+    if (!updateCountdown()) return;
+    const timer = setInterval(() => {
+      if (!updateCountdown()) {
+        clearInterval(timer);
+      }
+    }, 1000);
     return () => clearInterval(timer);
   }, [course?.promotionEndAt]);
 
@@ -141,9 +146,8 @@ export default function CourseDetailPage() {
           const res = await api.get(`/services/course/api/courses/${slug}`);
           c = res.data;
         } else {
-          const listRes = await api.get("/services/course/api/courses?page=0&size=100");
-          const list = Array.isArray(listRes.data) ? listRes.data : (listRes.data?.content || []);
-          c = list.find((item: any) => item.slug === slug) || null;
+          const res = await api.get(`/services/course/api/courses/slug/${encodeURIComponent(slug)}`);
+          c = res.data;
         }
         if (!c) {
           throw new Error("Course not found");
@@ -151,39 +155,45 @@ export default function CourseDetailPage() {
         setCourse(c);
 
         if (c.id) {
-          // Load curriculum via sections + lessons endpoints
-          const secRes = await api.get(`/services/course/api/courses/${c.id}/sections?page=0&size=100`);
-          const rawSections = Array.isArray(secRes.data) ? secRes.data : (secRes.data?.content || []);
-          const secs = await Promise.all(
-            rawSections.map(async (sec: any) => {
-              const lessonRes = await api.get(`/services/course/api/sections/${sec.id}/lessons?page=0&size=100`).catch(() => ({ data: [] }));
-              const lessons = Array.isArray(lessonRes.data) ? lessonRes.data : (lessonRes.data?.content || []);
-              return { ...sec, lessons };
-            })
-          );
-          setSections(secs);
-          if (secs.length > 0) {
-            setOpenSections({ [secs[0].id]: true });
+          const [secResult, revResult, enrollResult] = await Promise.allSettled([
+            api.get(`/services/course/api/courses/${c.id}/sections?page=0&size=100`),
+            api.get(`/services/course/api/courses/${c.id}/reviews?page=0&size=50`),
+            user ? api.get("/services/course/api/enrollments/my?page=0&size=100") : Promise.resolve(null),
+          ]);
+
+          if (secResult.status === "fulfilled") {
+            const rawSections = Array.isArray(secResult.value.data)
+              ? secResult.value.data
+              : (secResult.value.data?.content || []);
+            const secs = await Promise.all(
+              rawSections.map(async (sec: any) => {
+                const lessonRes = await api
+                  .get(`/services/course/api/sections/${sec.id}/lessons?page=0&size=100`)
+                  .catch(() => ({ data: [] }));
+                const lessons = Array.isArray(lessonRes.data) ? lessonRes.data : (lessonRes.data?.content || []);
+                return { ...sec, lessons };
+              })
+            );
+            setSections(secs);
+            if (secs.length > 0) {
+              setOpenSections({ [secs[0].id]: true });
+            }
           }
 
-          // Load reviews
-          const revRes = await api.get(`/services/course/api/courses/${c.id}/reviews?page=0&size=50`);
-          setReviews(Array.isArray(revRes.data) ? revRes.data : (revRes.data?.content || []));
+          if (revResult.status === "fulfilled") {
+            setReviews(Array.isArray(revResult.value.data) ? revResult.value.data : (revResult.value.data?.content || []));
+          }
 
-          // Check enrollment if logged in
-          if (user) {
-            try {
-              const checkRes = await api.get("/services/course/api/enrollments/my?page=0&size=100");
-              const enrolledList = Array.isArray(checkRes.data) ? checkRes.data : (checkRes.data?.content || []);
-              setIsEnrolled(enrolledList.some((e: any) => e.courseId === c.id));
-            } catch {
-              // Ignore check error
-            }
+          if (enrollResult.status === "fulfilled" && enrollResult.value) {
+            const enrolledList = Array.isArray(enrollResult.value.data)
+              ? enrollResult.value.data
+              : (enrollResult.value.data?.content || []);
+            setIsEnrolled(enrolledList.some((e: any) => e.courseId === c.id));
           }
         }
       } catch (err: any) {
         console.error("Lỗi tải chi tiết khóa học:", err);
-        toast.error("Không tìm thấy khóa học này");
+        toast.error(getErrorMessage(err, "Không tìm thấy khóa học này"));
       } finally {
         setLoading(false);
       }
@@ -690,28 +700,33 @@ export default function CourseDetailPage() {
                 </div>
 
                 {/* Price Display */}
-                <div className="space-y-1">
-                  <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold block">Học phí trọn gói</span>
-                  <div className="flex items-baseline gap-3">
-                    <span className={`text-3xl font-black tracking-tight tabular-nums ${isFree ? "text-emerald-600" : "text-slate-950"}`}>
-                      {isFree
-                        ? "Miễn phí"
-                        : course.salePrice && course.salePrice < course.price
-                        ? formatVND(course.salePrice)
-                        : formatVND(course.price)}
-                    </span>
-                    {course.salePrice && course.salePrice < course.price && (
-                      <span className="text-sm text-slate-400 line-through tabular-nums">
-                        {formatVND(course.price)}
-                      </span>
-                    )}
-                    {course.discountPercent && Number(course.discountPercent) > 0 && (
-                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
-                        -{course.discountPercent}%
-                      </span>
-                    )}
-                  </div>
-                </div>
+                {(() => {
+                  const hasActivePromo = Boolean(course.salePrice && course.salePrice < course.price && !timeLeft?.isExpired);
+                  return (
+                    <div className="space-y-1">
+                      <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold block">Học phí trọn gói</span>
+                      <div className="flex items-baseline gap-3">
+                        <span className={`text-3xl font-black tracking-tight tabular-nums ${isFree ? "text-emerald-600" : "text-slate-950"}`}>
+                          {isFree
+                            ? "Miễn phí"
+                            : hasActivePromo
+                            ? formatVND(course.salePrice)
+                            : formatVND(course.price)}
+                        </span>
+                        {hasActivePromo && (
+                          <span className="text-sm text-slate-400 line-through tabular-nums">
+                            {formatVND(course.price)}
+                          </span>
+                        )}
+                        {hasActivePromo && course.discountPercent && Number(course.discountPercent) > 0 && (
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                            -{course.discountPercent}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Flash Sale Countdown Timer Box */}
                 {course.salePrice && course.salePrice < course.price && timeLeft && !timeLeft.isExpired && (

@@ -3,17 +3,17 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { 
-  CheckCircle2, 
-  Copy, 
-  ArrowRight, 
-  ShieldCheck, 
-  Clock, 
+import {
+  CheckCircle2,
+  ArrowRight,
+  ShieldCheck,
+  Clock,
   RotateCcw,
   Sparkles,
   QrCode
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { formatVND } from "@/lib/utils";
 import { toast } from "sonner";
 import QRCode from "qrcode";
@@ -22,6 +22,7 @@ export default function CheckoutPage() {
   const params = useParams();
   const orderCode = params.orderCode as string;
   const router = useRouter();
+  const { user, isLoading: authLoading } = useAuth();
 
   const [order, setOrder] = useState<any>(null);
   const [payOSData, setPayOSData] = useState<any>(null);
@@ -58,6 +59,12 @@ export default function CheckoutPage() {
 
   // 1. Tạo liên kết thanh toán PayOS
   useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      router.push(`/login?redirect=/checkout/${orderCode}`);
+      return;
+    }
+
     let cancelled = false;
     async function initPayment() {
       try {
@@ -102,11 +109,11 @@ export default function CheckoutPage() {
     return () => {
       cancelled = true;
     };
-  }, [orderCode]);
+  }, [orderCode, user, authLoading, router]);
 
   // 2. Polling kiểm tra trạng thái đơn hàng mỗi 3 giây
   useEffect(() => {
-    if (isPaid || isCancelled) return;
+    if (authLoading || !user || isPaid || isCancelled) return;
 
     let inFlight = false;
     let cancelled = false;
@@ -138,7 +145,7 @@ export default function CheckoutPage() {
           setIsCancelled(true);
           clearInterval(interval);
         }
-      } catch (_e) {
+      } catch {
         // Bỏ qua lỗi polling mạng ngắt quãng
       } finally {
         inFlight = false;
@@ -149,7 +156,7 @@ export default function CheckoutPage() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [orderCode, isPaid, isCancelled]);
+  }, [orderCode, isPaid, isCancelled, authLoading, user]);
 
   useEffect(() => {
     let active = true;
@@ -170,11 +177,6 @@ export default function CheckoutPage() {
       active = false;
     };
   }, [payOSData?.qrCode]);
-
-  const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success(`Đã sao chép ${label}!`);
-  };
 
   if (loading) {
     return (
@@ -316,7 +318,7 @@ export default function CheckoutPage() {
           <div className="text-xs text-slate-500 space-y-1">
             <p className="font-semibold text-slate-800">Số tiền cần thanh toán:</p>
             <p className="text-2xl font-black text-indigo-600 tabular-nums">
-              {formatVND(order?.finalAmount || 2000)}
+              {formatVND(order?.finalAmount ?? 0)}
             </p>
           </div>
 
@@ -325,70 +327,8 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        {/* Right 6 cols: Manual Transfer Details & Order summary */}
+        {/* Right 6 cols: Order summary */}
         <div className="md:col-span-6 space-y-5">
-          
-          {false && <>
-          {/* Transfer Info Card */}
-          <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 pb-2 border-b border-slate-100">
-              Thông tin chuyển khoản thủ công
-            </h3>
-
-            <div className="space-y-3 text-xs">
-              
-              {/* Ngân hàng */}
-              <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
-                <div>
-                  <span className="text-slate-400 text-[11px] block">Ngân hàng thụ hưởng</span>
-                  <span className="font-bold text-slate-900">{payOSData?.accountName ? "MB Bank / Vietcombank" : "Ngân hàng TMCP Quân Đội (MB)"}</span>
-                </div>
-              </div>
-
-              {/* Số tài khoản */}
-              <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
-                <div>
-                  <span className="text-slate-400 text-[11px] block">Số tài khoản</span>
-                  <span className="font-bold font-mono text-slate-900 tabular-nums text-sm">
-                    {payOSData?.accountNumber || "Theo thông tin hiển thị khi quét mã"}
-                  </span>
-                </div>
-                <button
-                  onClick={() => payOSData?.accountNumber && copyToClipboard(payOSData.accountNumber, "Số tài khoản")}
-                  className="px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg flex items-center gap-1 transition-colors"
-                >
-                  <Copy className="w-3.5 h-3.5" /> Sao chép
-                </button>
-              </div>
-
-              {/* Tên chủ tài khoản */}
-              <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl">
-                <div>
-                  <span className="text-slate-400 text-[11px] block">Chủ tài khoản</span>
-                  <span className="font-bold text-slate-900 uppercase">
-                    {payOSData?.accountName || "Theo thông tin hiển thị khi quét mã"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Nội dung chuyển khoản */}
-              <div className="flex items-center justify-between p-2.5 bg-indigo-50/60 border border-indigo-100 rounded-xl">
-                <div>
-                  <span className="text-indigo-600 text-[11px] font-semibold block">Nội dung chuyển khoản (Bắt buộc)</span>
-                  <span className="font-black font-mono text-indigo-950 text-sm">{orderCode}</span>
-                </div>
-                <button
-                  onClick={() => copyToClipboard(orderCode, "Nội dung chuyển khoản")}
-                  className="px-2.5 py-1 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.97] rounded-lg flex items-center gap-1 transition-all"
-                >
-                  <Copy className="w-3.5 h-3.5" /> Sao chép
-                </button>
-              </div>
-            </div>
-          </div>
-
-          </>}
-
           {/* Course Summary Card */}
           <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 pb-2 border-b border-slate-100">
@@ -405,7 +345,7 @@ export default function CheckoutPage() {
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
               <span className="text-slate-500">Tổng thanh toán:</span>
               <span className="text-base font-black text-indigo-600 tabular-nums">
-                {formatVND(order?.finalAmount || 2000)}
+                {formatVND(order?.finalAmount ?? 0)}
               </span>
             </div>
           </div>

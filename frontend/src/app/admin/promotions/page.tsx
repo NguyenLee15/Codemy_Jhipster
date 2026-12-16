@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { 
   Plus, 
   Trash2, 
@@ -13,7 +12,6 @@ import {
   Clock, 
   TrendingDown, 
   Ban, 
-  CheckCircle2, 
   Sparkles,
   Search,
   Play,

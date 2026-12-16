@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { 
@@ -89,7 +89,7 @@ export default function AdminCurriculumPage() {
   const [confirmLoading, setConfirmLoading] = useState(false);
 
   // Fetch course and curriculum
-  const fetchData = async (): Promise<Section[] | null> => {
+  const fetchData = useCallback(async (): Promise<Section[] | null> => {
     try {
       const [courseRes, curRes] = await Promise.all([
         api.get(`/services/course/api/courses/${courseId}`),
@@ -117,11 +117,11 @@ export default function AdminCurriculumPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [courseId, router]);
 
   useEffect(() => {
     fetchData();
-  }, [courseId]);
+  }, [fetchData]);
 
   // Compute metrics
   const totalLessons = sections.reduce((acc, s) => acc + (s.lessons?.length || 0), 0);
