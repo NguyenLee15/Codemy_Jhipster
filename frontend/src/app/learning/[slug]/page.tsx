@@ -314,6 +314,11 @@ export default function LearningPlayerPage() {
   const [reviewSuccess, setReviewSuccess] = useState<string | null>(null);
   const [videoError, setVideoError] = useState(false);
   const [autoNext, setAutoNext] = useState(true);
+  const totalLessonCount = data?.sections.reduce((total, section) => total + section.lessons.length, 0) ?? 0;
+  const completedLessonCount = data?.sections.reduce(
+    (total, section) => total + section.lessons.filter((lesson) => lesson.completed).length,
+    0
+  ) ?? 0;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const savedPositionsRef = useRef(new Map<number, number>());
@@ -862,7 +867,9 @@ export default function LearningPlayerPage() {
           </button>
           <div className="hidden sm:flex items-center gap-2 text-xs text-gray-300">
             <span>Tiến độ:</span>
-            <span className="font-bold text-indigo-400 tabular-nums">{data.progressPercent}%</span>
+            <span className="font-bold text-indigo-400 tabular-nums">
+              {completedLessonCount}/{totalLessonCount} bài · {data.progressPercent}%
+            </span>
           </div>
           <div className="w-24 sm:w-32 bg-gray-700/80 rounded-full h-2 overflow-hidden">
             <div
