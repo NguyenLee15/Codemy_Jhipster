@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { 
@@ -8,10 +8,11 @@ import {
   ArrowRight, 
   Award, 
   ChevronRight,
+  AlertCircle,
   Compass,
   GraduationCap
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 
 interface EnrolledCourse {
@@ -29,61 +30,70 @@ export default function MyCoursesPage() {
   const router = useRouter();
   const [courses, setCourses] = useState<EnrolledCourse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<"ALL" | "DOING" | "DONE">("ALL");
+  const [page, setPage] = useState(0);
+  const [totalItems, setTotalItems] = useState(0);
+  const pageSize = 12;
+
+  const fetchMyCourses = useCallback(async (pageIndex = page) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [enrollRes, coursesRes] = await Promise.all([
+        api.get(`/services/course/api/enrollments/my?page=${pageIndex}&size=${pageSize}`),
+        api.get("/services/course/api/courses?page=0&size=100").catch(() => ({ data: [] })),
+      ]);
+      const rawList = Array.isArray(enrollRes.data) ? enrollRes.data : (enrollRes.data?.content || []);
+      const list = rawList.filter((e: any) => e?.status !== "CANCELLED");
+      const courseList = Array.isArray(coursesRes.data) ? coursesRes.data : (coursesRes.data?.content || []);
+      const courseMap = new Map<number, any>();
+      for (const c of courseList) {
+        if (c?.id != null) courseMap.set(Number(c.id), c);
+      }
+      const enriched: EnrolledCourse[] = await Promise.all(
+        list.map(async (e: any) => {
+          const course = courseMap.get(Number(e.courseId));
+          let progressPercent = Number.isFinite(Number(e.progressPercent)) ? Number(e.progressPercent) : 0;
+          if (e.progressPercent == null && e.courseId != null) {
+            try {
+              const learningRes = await api.get(`/services/course/api/learning/courses/${e.courseId}`);
+              const total = Number(learningRes.data?.totalLessons || 0);
+              const done = Number(learningRes.data?.completedLessons || 0);
+              progressPercent = total > 0 ? Math.round((done * 100) / total) : 0;
+            } catch {
+              progressPercent = 0;
+            }
+          }
+          return {
+            ...e,
+            courseTitle: e.courseTitle || course?.title || `Khóa học #${e.courseId}`,
+            courseSlug: e.courseSlug || course?.slug || String(e.courseId),
+            thumbnailUrl: e.thumbnailUrl || course?.thumbnailUrl,
+            progressPercent,
+          };
+        })
+      );
+      setCourses(enriched);
+      const rawHeader = enrollRes.headers?.["x-total-count"];
+      const headerTotal = rawHeader != null && rawHeader !== "" ? Number(rawHeader) : NaN;
+      setTotalItems(Number.isFinite(headerTotal) ? headerTotal : enriched.length);
+    } catch (err) {
+      setError(getErrorMessage(err, "Không thể tải danh sách khóa học của bạn."));
+    } finally {
+      setLoading(false);
+    }
+  }, [page]);
 
   useEffect(() => {
     if (!isLoading && !user) {
       router.push("/login?redirect=/my-courses");
       return;
     }
-
-    async function fetchMyCourses() {
-      try {
-        const [enrollRes, coursesRes] = await Promise.all([
-          api.get("/services/course/api/enrollments/my?page=0&size=50"),
-          api.get("/services/course/api/courses?page=0&size=100").catch(() => ({ data: [] })),
-        ]);
-        const list = Array.isArray(enrollRes.data) ? enrollRes.data : (enrollRes.data?.content || []);
-        const courseList = Array.isArray(coursesRes.data) ? coursesRes.data : (coursesRes.data?.content || []);
-        const courseMap = new Map<number, any>();
-        for (const c of courseList) {
-          if (c?.id != null) courseMap.set(Number(c.id), c);
-        }
-        const enriched: EnrolledCourse[] = await Promise.all(
-          list.map(async (e: any) => {
-            const course = courseMap.get(Number(e.courseId));
-            let progressPercent = Number.isFinite(Number(e.progressPercent)) ? Number(e.progressPercent) : 0;
-            if (e.progressPercent == null && e.courseId != null) {
-              try {
-                const learningRes = await api.get(`/services/course/api/learning/courses/${e.courseId}`);
-                const total = Number(learningRes.data?.totalLessons || 0);
-                const done = Number(learningRes.data?.completedLessons || 0);
-                progressPercent = total > 0 ? Math.round((done * 100) / total) : 0;
-              } catch {
-                progressPercent = 0;
-              }
-            }
-            return {
-              ...e,
-              courseTitle: e.courseTitle || course?.title || `Khóa học #${e.courseId}`,
-              courseSlug: e.courseSlug || course?.slug || String(e.courseId),
-              thumbnailUrl: e.thumbnailUrl || course?.thumbnailUrl,
-              progressPercent,
-            };
-          })
-        );
-        setCourses(enriched);
-      } catch (err) {
-        console.error("Lỗi lấy danh sách khóa học của tôi:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-
     if (user) {
-      fetchMyCourses();
+      void fetchMyCourses(page);
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading, router, page, fetchMyCourses]);
 
   if (isLoading || loading) {
     return (
@@ -131,7 +141,7 @@ export default function MyCoursesPage() {
 
         {/* Filter Tabs */}
         {courses.length > 0 && (
-          <div className="flex items-center gap-2 pt-4">
+          <div className="flex items-center gap-2 pt-4" role="tablist">
             {[
               { id: "ALL", label: "Tất cả", count: courses.length },
               { id: "DOING", label: "Đang học", count: courses.length - completedCount },
@@ -141,15 +151,18 @@ export default function MyCoursesPage() {
               return (
                 <button
                   key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setTab(t.id as any)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
                     active
-                      ? "bg-indigo-50 text-indigo-700 border-indigo-600 shadow-2xs font-bold"
+                      ? "bg-indigo-50 text-indigo-700 border-indigo-600 shadow-sm font-bold"
                       : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                   }`}
                 >
                   <span>{t.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
                     active ? "bg-indigo-200/70 text-indigo-800" : "bg-slate-100 text-slate-500"
                   }`}>
                     {t.count}
@@ -161,7 +174,20 @@ export default function MyCoursesPage() {
         )}
       </div>
 
-      {filteredCourses.length > 0 ? (
+      {error ? (
+        <div role="alert" className="text-center py-16 bg-white rounded-3xl border border-rose-200 p-8 space-y-4 max-w-md mx-auto shadow-sm">
+          <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
+          <p className="text-sm font-semibold text-rose-700">{error}</p>
+          <button
+            type="button"
+            onClick={() => void fetchMyCourses(page)}
+            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold"
+          >
+            Thử lại
+          </button>
+        </div>
+      ) : filteredCourses.length > 0 ? (
+        <div className="space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredCourses.map((item) => {
             const isCompleted = item.progressPercent >= 100;
@@ -175,7 +201,7 @@ export default function MyCoursesPage() {
             return (
               <div
                 key={item.id}
-                className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-xl hover:shadow-slate-900/5 hover:border-indigo-300/80 transition-all duration-300 flex flex-col justify-between"
+                className="bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-slate-900/5 hover:border-indigo-300/80 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   {/* Thumbnail Aspect 16:9 */}
@@ -216,7 +242,14 @@ export default function MyCoursesPage() {
                           {Math.round(item.progressPercent)}%
                         </span>
                       </div>
-                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="w-full h-2 bg-slate-100 rounded-full overflow-hidden"
+                        role="progressbar"
+                        aria-valuenow={Math.round(Math.min(100, Math.max(0, item.progressPercent)))}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`Tiến độ ${item.courseTitle}`}
+                      >
                         <div
                           className={`h-full transition-all duration-500 rounded-full ${
                             isCompleted ? "bg-emerald-500" : "bg-indigo-600"
@@ -246,8 +279,34 @@ export default function MyCoursesPage() {
             );
           })}
         </div>
+        {totalItems > pageSize && (
+          <div className="flex items-center justify-between pt-2 text-xs text-slate-600">
+            <span>
+              Trang {page + 1} / {Math.max(1, Math.ceil(totalItems / pageSize))} ({totalItems} khóa học)
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={page === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+              >
+                Trước
+              </button>
+              <button
+                type="button"
+                disabled={(page + 1) * pageSize >= totalItems}
+                onClick={() => setPage((p) => p + 1)}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+              >
+                Sau
+              </button>
+            </div>
+          </div>
+        )}
+        </div>
       ) : (
-        <div className="text-center py-24 bg-white rounded-3xl border border-slate-200/80 p-8 space-y-4 max-w-md shadow-xs">
+        <div className="text-center py-24 bg-white rounded-3xl border border-slate-200/80 p-8 space-y-4 max-w-md mx-auto shadow-sm">
           <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
             <GraduationCap className="w-7 h-7" />
           </div>

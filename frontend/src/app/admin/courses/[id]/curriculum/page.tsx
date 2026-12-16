@@ -15,10 +15,20 @@ import {
   AlertCircle,
   RefreshCw,
   X,
-  Sparkles
+  Sparkles,
+  Paperclip,
+  ExternalLink
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { toast } from "sonner";
+
+interface LessonResourceItem {
+  id: number;
+  lessonId: number;
+  title: string;
+  resourceUrl: string;
+  resourceType: "DOCUMENT_PDF" | "SLIDE" | "SOURCE_CODE" | "EXTERNAL_LINK";
+}
 
 interface Lesson {
   id: number;
@@ -69,6 +79,18 @@ export default function AdminCurriculumPage() {
   const [lessonFree, setLessonFree] = useState(false);
   const [lessonError, setLessonError] = useState<string | null>(null);
   const [lessonConflict, setLessonConflict] = useState(false);
+
+  // Lesson resources modal state
+  const [resourceModalOpen, setResourceModalOpen] = useState(false);
+  const [resourceLesson, setResourceLesson] = useState<Lesson | null>(null);
+  const [lessonResources, setLessonResources] = useState<LessonResourceItem[]>([]);
+  const [loadingResources, setLoadingResources] = useState(false);
+  const [editingResource, setEditingResource] = useState<LessonResourceItem | null>(null);
+  const [resourceTitle, setResourceTitle] = useState("");
+  const [resourceUrl, setResourceUrl] = useState("");
+  const [resourceType, setResourceType] = useState<LessonResourceItem["resourceType"]>("DOCUMENT_PDF");
+  const [savingResource, setSavingResource] = useState(false);
+  const [resourceError, setResourceError] = useState<string | null>(null);
   const [reloadingCurriculum, setReloadingCurriculum] = useState(false);
 
   // Custom Confirm Dialog state
@@ -354,8 +376,8 @@ export default function AdminCurriculumPage() {
       if (editingLesson) {
         await api.put(`/services/course/api/lessons/${editingLesson.id}`, {
           title: lessonTitle.trim(),
-          description: lessonDescription.trim() || undefined,
-          videoUrl: lessonUrl.trim() || undefined,
+          description: lessonDescription.trim() || "",
+          videoUrl: lessonUrl.trim() || "",
           durationSeconds,
           orderIndex: editingLesson.orderIndex,
           freePreview: lessonFree,
@@ -366,8 +388,8 @@ export default function AdminCurriculumPage() {
       } else {
         await api.post(`/services/course/api/sections/${activeSectionId}/lessons`, {
           title: lessonTitle.trim(),
-          description: lessonDescription.trim() || undefined,
-          videoUrl: lessonUrl.trim() || undefined,
+          description: lessonDescription.trim() || "",
+          videoUrl: lessonUrl.trim() || "",
           durationSeconds,
           orderIndex: nextOrder,
           freePreview: lessonFree,
@@ -437,6 +459,79 @@ export default function AdminCurriculumPage() {
         }
       },
     });
+  };
+
+  const loadLessonResources = async (lessonId: number) => {
+    setLoadingResources(true);
+    try {
+      const res = await api.get(`/services/course/api/lessons/${lessonId}/resources?page=0&size=50`);
+      setLessonResources(Array.isArray(res.data) ? res.data : res.data?.content || []);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      setLessonResources([]);
+    } finally {
+      setLoadingResources(false);
+    }
+  };
+
+  const handleOpenResourceModal = (lesson: Lesson) => {
+    setResourceLesson(lesson);
+    setEditingResource(null);
+    setResourceTitle("");
+    setResourceUrl("");
+    setResourceType("DOCUMENT_PDF");
+    setResourceError(null);
+    setResourceModalOpen(true);
+    void loadLessonResources(lesson.id);
+  };
+
+  const handleSaveResource = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resourceLesson) return;
+    if (!resourceTitle.trim() || !resourceUrl.trim()) {
+      setResourceError("Vui lòng nhập tiêu đề và đường dẫn tài liệu.");
+      return;
+    }
+    if (!/^https?:\/\//i.test(resourceUrl.trim())) {
+      setResourceError("Đường dẫn tài liệu phải bắt đầu bằng http:// hoặc https://");
+      return;
+    }
+    setSavingResource(true);
+    setResourceError(null);
+    try {
+      const payload = {
+        title: resourceTitle.trim(),
+        resourceUrl: resourceUrl.trim(),
+        resourceType,
+      };
+      if (editingResource) {
+        await api.put(`/services/course/api/lesson-resources/${editingResource.id}`, payload);
+        toast.success("Đã cập nhật tài liệu!");
+      } else {
+        await api.post(`/services/course/api/lessons/${resourceLesson.id}/resources`, payload);
+        toast.success("Đã thêm tài liệu mới!");
+      }
+      setEditingResource(null);
+      setResourceTitle("");
+      setResourceUrl("");
+      setResourceType("DOCUMENT_PDF");
+      await loadLessonResources(resourceLesson.id);
+    } catch (err) {
+      setResourceError(getErrorMessage(err));
+    } finally {
+      setSavingResource(false);
+    }
+  };
+
+  const handleDeleteResource = async (resId: number) => {
+    if (!resourceLesson) return;
+    try {
+      await api.delete(`/services/course/api/lesson-resources/${resId}`);
+      toast.success("Đã xóa tài liệu!");
+      await loadLessonResources(resourceLesson.id);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
   };
 
   if (loading) {
@@ -614,6 +709,15 @@ export default function AdminCurriculumPage() {
                               title="Chuyển bài học xuống"
                             >
                               <ChevronDown className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenResourceModal(lesson)}
+                              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                              title="Quản lý tài liệu đính kèm"
+                              aria-label="Quản lý tài liệu đính kèm"
+                            >
+                              <Paperclip className="w-3.5 h-3.5" />
                             </button>
                             <button
                               type="button"
@@ -902,6 +1006,171 @@ export default function AdminCurriculumPage() {
                 {confirmLoading ? "Đang xóa..." : "Xác nhận xóa"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Lesson Resources */}
+      {resourceModalOpen && resourceLesson && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lesson-resources-modal-title"
+        >
+          <div className="bg-white rounded-3xl p-6 sm:p-7 max-w-xl w-full shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 id="lesson-resources-modal-title" className="font-bold text-base text-slate-900">
+                  Tài liệu đính kèm
+                </h2>
+                <p className="text-xs text-slate-500 truncate max-w-md">{resourceLesson.title}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResourceModalOpen(false)}
+                aria-label="Đóng hộp thoại tài liệu"
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {loadingResources ? (
+                <p className="text-xs text-slate-500">Đang tải danh sách tài liệu...</p>
+              ) : lessonResources.length === 0 ? (
+                <p className="text-xs text-slate-500 py-2">Chưa có tài liệu nào cho bài học này.</p>
+              ) : (
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl">
+                  {lessonResources.map((item) => (
+                    <div key={item.id} className="p-3 flex items-center justify-between gap-3 text-xs">
+                      <div className="min-w-0">
+                        <p className="font-bold text-slate-800 truncate">{item.title}</p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {item.resourceType} • {item.resourceUrl}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {/^https?:\/\//i.test(item.resourceUrl) && (
+                          <a
+                            href={item.resourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg"
+                            title="Mở liên kết"
+                            aria-label="Mở liên kết"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingResource(item);
+                            setResourceTitle(item.title);
+                            setResourceUrl(item.resourceUrl);
+                            setResourceType(item.resourceType);
+                            setResourceError(null);
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg"
+                          title="Sửa tài liệu"
+                          aria-label="Sửa tài liệu"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteResource(item.id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
+                          title="Xóa tài liệu"
+                          aria-label="Xóa tài liệu"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <form onSubmit={handleSaveResource} className="space-y-3 pt-3 border-t border-slate-100 text-xs" noValidate>
+              <h3 className="font-bold text-slate-800">
+                {editingResource ? "Cập nhật tài liệu" : "Thêm tài liệu mới"}
+              </h3>
+              {resourceError && (
+                <div role="alert" className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                  <span>{resourceError}</span>
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label htmlFor="res-title" className="font-semibold text-slate-700">Tiêu đề tài liệu</label>
+                  <input
+                    id="res-title"
+                    type="text"
+                    maxLength={200}
+                    value={resourceTitle}
+                    onChange={(e) => setResourceTitle(e.target.value)}
+                    placeholder="VD: Slide chương 1 (PDF)"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="res-type" className="font-semibold text-slate-700">Loại tài liệu</label>
+                  <select
+                    id="res-type"
+                    value={resourceType}
+                    onChange={(e) => setResourceType(e.target.value as LessonResourceItem["resourceType"])}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                  >
+                    <option value="DOCUMENT_PDF">Tài liệu PDF</option>
+                    <option value="SLIDE">Slide bài giảng</option>
+                    <option value="SOURCE_CODE">Mã nguồn</option>
+                    <option value="EXTERNAL_LINK">Liên kết tham khảo</option>
+                  </select>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="res-url" className="font-semibold text-slate-700">Đường dẫn (URL)</label>
+                <input
+                  id="res-url"
+                  type="url"
+                  maxLength={2048}
+                  value={resourceUrl}
+                  onChange={(e) => setResourceUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                {editingResource && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingResource(null);
+                      setResourceTitle("");
+                      setResourceUrl("");
+                      setResourceType("DOCUMENT_PDF");
+                    }}
+                    className="px-3.5 py-2 border border-slate-200 text-slate-600 rounded-xl font-semibold hover:bg-slate-50"
+                  >
+                    Hủy sửa
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={savingResource}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-bold rounded-xl"
+                >
+                  {savingResource ? "Đang lưu..." : editingResource ? "Lưu thay đổi" : "Thêm tài liệu"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

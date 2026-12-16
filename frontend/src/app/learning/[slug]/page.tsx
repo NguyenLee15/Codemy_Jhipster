@@ -13,7 +13,12 @@ import {
   Video,
   AlertCircle,
   ChevronRight,
-  Lock
+  Lock,
+  Paperclip,
+  StickyNote,
+  ExternalLink,
+  Trash2,
+  FileText
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -43,6 +48,25 @@ interface CourseLearningData {
   progressPercent: number;
   sections: LearningSection[];
 }
+
+interface LessonResourceItem {
+  id: number;
+  lessonId: number;
+  title: string;
+  resourceUrl: string;
+  resourceType: "DOCUMENT_PDF" | "SLIDE" | "SOURCE_CODE" | "EXTERNAL_LINK";
+}
+
+function isSafeHttpUrl(url?: string): boolean {
+  return !!url && /^https?:\/\//i.test(url.trim());
+}
+
+const RESOURCE_TYPE_LABELS: Record<string, string> = {
+  DOCUMENT_PDF: "Tài liệu PDF",
+  SLIDE: "Slide bài giảng",
+  SOURCE_CODE: "Mã nguồn",
+  EXTERNAL_LINK: "Liên kết tham khảo",
+};
 
 const PRIMARY_DEMO_VIDEO = "https://vjs.zencdn.net/v/oceans.mp4";
 const BACKUP_DEMO_VIDEO = "https://media.w3.org/2010/05/sintel/trailer.mp4";
@@ -174,7 +198,15 @@ export default function LearningPlayerPage() {
   const [activeLesson, setActiveLesson] = useState<LearningLesson | null>(null);
   const [openSections, setOpenSections] = useState<Record<number, boolean>>({});
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"content" | "review">("content");
+  const [activeTab, setActiveTab] = useState<"content" | "resources" | "notes" | "review">("content");
+
+  // Lesson resources & notes state
+  const [lessonResources, setLessonResources] = useState<LessonResourceItem[]>([]);
+  const [loadingResources, setLoadingResources] = useState(false);
+  const [noteContent, setNoteContent] = useState("");
+  const [hasExistingNote, setHasExistingNote] = useState(false);
+  const [loadingNote, setLoadingNote] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);
 
   // Review form state
   const [rating, setRating] = useState(5);
@@ -331,6 +363,106 @@ export default function LearningPlayerPage() {
   const pendingSeekLessonIdRef = useRef<number | null>(null);
   const activeLessonId = activeLesson?.lessonId;
   const activeLessonInitialPos = activeLesson?.lastWatchedPositionSeconds || 0;
+
+  useEffect(() => {
+    if (!data?.courseId || !activeLessonId) return;
+    let cancelled = false;
+    setLoadingResources(true);
+    setLoadingNote(true);
+
+    api
+      .get(`/services/course/api/learning/courses/${data.courseId}/lessons/${activeLessonId}/resources`)
+      .then((res) => {
+        if (!cancelled) {
+          setLessonResources(Array.isArray(res.data) ? res.data : res.data?.content || []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLessonResources([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingResources(false);
+      });
+
+    api
+      .get(`/services/course/api/learning/courses/${data.courseId}/lessons/${activeLessonId}/note`)
+      .then((res) => {
+        if (!cancelled) {
+          setNoteContent(res.data?.content || "");
+          setHasExistingNote(true);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setNoteContent("");
+          setHasExistingNote(false);
+          if (err?.response?.status && err.response.status !== 404) {
+            toast.error(getErrorMessage(err));
+          }
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingNote(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [data?.courseId, activeLessonId]);
+
+  const handleSaveNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!data?.courseId || !activeLessonId) return;
+    if (!noteContent.trim()) {
+      toast.error("Vui lòng nhập nội dung ghi chú.");
+      return;
+    }
+    setSavingNote(true);
+    try {
+      await api.put(`/services/course/api/learning/courses/${data.courseId}/lessons/${activeLessonId}/note`, {
+        content: noteContent.trim(),
+      });
+      setHasExistingNote(true);
+      toast.success("Đã lưu ghi chú bài học!");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const handleDeleteNote = async () => {
+    if (!data?.courseId || !activeLessonId || !hasExistingNote) return;
+    setSavingNote(true);
+    try {
+      await api.delete(`/services/course/api/learning/courses/${data.courseId}/lessons/${activeLessonId}/note`);
+      setNoteContent("");
+      setHasExistingNote(false);
+      toast.success("Đã xóa ghi chú!");
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const handleDeleteMyReview = async () => {
+    if (!data?.courseId || !hasReviewed) return;
+    setSubmittingReview(true);
+    setReviewError(null);
+    setReviewSuccess(null);
+    try {
+      await api.delete(`/services/course/api/courses/${data.courseId}/reviews/my`);
+      setHasReviewed(false);
+      setRating(5);
+      setComment("");
+      toast.success("Đã xóa đánh giá của bạn.");
+    } catch (err) {
+      setReviewError(getErrorMessage(err));
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   useEffect(() => {
     savedPositionsRef.current.clear();
@@ -657,9 +789,12 @@ export default function LearningPlayerPage() {
               )}
             </div>
 
-            {/* Tabs for Review & Overview */}
-            <div className="pt-4 border-t border-gray-800 flex gap-4">
+            {/* Tabs for Overview, Resources, Notes & Review */}
+            <div className="pt-4 border-t border-gray-800 flex flex-wrap gap-4" role="tablist">
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "content"}
                 onClick={() => setActiveTab("content")}
                 className={`pb-2 text-xs font-semibold border-b-2 transition-colors ${
                   activeTab === "content"
@@ -670,6 +805,37 @@ export default function LearningPlayerPage() {
                 Tổng quan bài học
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "resources"}
+                onClick={() => setActiveTab("resources")}
+                className={`pb-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+                  activeTab === "resources"
+                    ? "border-indigo-500 text-indigo-400"
+                    : "border-transparent text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                <Paperclip className="w-3.5 h-3.5" />
+                <span>Tài liệu ({lessonResources.length})</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "notes"}
+                onClick={() => setActiveTab("notes")}
+                className={`pb-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+                  activeTab === "notes"
+                    ? "border-indigo-500 text-indigo-400"
+                    : "border-transparent text-gray-400 hover:text-gray-200"
+                }`}
+              >
+                <StickyNote className="w-3.5 h-3.5" />
+                <span>Ghi chú {hasExistingNote ? "•" : ""}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "review"}
                 onClick={() => setActiveTab("review")}
                 className={`pb-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
                   activeTab === "review"
@@ -682,11 +848,92 @@ export default function LearningPlayerPage() {
               </button>
             </div>
 
-            {activeTab === "content" ? (
+            {activeTab === "content" && (
               <p className="text-xs text-gray-400 leading-relaxed">
-                Học viên theo dõi bài giảng, ghi chép lại các kiến thức trọng tâm và thực hành ngay trên IDE cá nhân để đạt hiệu quả cao nhất.
+                Học viên theo dõi bài giảng, tải tài liệu đính kèm và ghi chú lại các kiến thức trọng tâm ngay trong không gian học tập.
               </p>
-            ) : (
+            )}
+
+            {activeTab === "resources" && (
+              <div className="space-y-3 pt-1">
+                {loadingResources ? (
+                  <p className="text-xs text-gray-400">Đang tải tài liệu bài học...</p>
+                ) : lessonResources.length === 0 ? (
+                  <p className="text-xs text-gray-500">Bài học này chưa có tài liệu đính kèm.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {lessonResources.map((resItem) => (
+                      <div
+                        key={resItem.id}
+                        className="p-3.5 rounded-xl bg-slate-800/80 border border-gray-700/80 flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <FileText className="w-4 h-4 text-indigo-400 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-gray-100 truncate">{resItem.title}</p>
+                            <p className="text-[11px] text-gray-400">
+                              {RESOURCE_TYPE_LABELS[resItem.resourceType] || resItem.resourceType}
+                            </p>
+                          </div>
+                        </div>
+                        {isSafeHttpUrl(resItem.resourceUrl) && (
+                          <a
+                            href={resItem.resourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 text-[11px] font-semibold shrink-0 transition-colors"
+                          >
+                            <span>Mở</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "notes" && (
+              <form onSubmit={handleSaveNote} className="space-y-3 pt-1">
+                {loadingNote ? (
+                  <p className="text-xs text-gray-400">Đang tải ghi chú...</p>
+                ) : (
+                  <>
+                    <textarea
+                      rows={4}
+                      maxLength={10000}
+                      placeholder="Viết ghi chú cá nhân cho bài học này..."
+                      value={noteContent}
+                      onChange={(e) => setNoteContent(e.target.value)}
+                      className="w-full p-3 bg-slate-800 border border-gray-700 rounded-xl text-xs text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={savingNote}
+                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-700 text-white text-xs font-bold rounded-xl transition-colors"
+                      >
+                        {savingNote ? "Đang lưu..." : hasExistingNote ? "Cập nhật ghi chú" : "Lưu ghi chú"}
+                      </button>
+                      {hasExistingNote && (
+                        <button
+                          type="button"
+                          disabled={savingNote}
+                          onClick={handleDeleteNote}
+                          className="inline-flex items-center gap-1 px-3 py-2 bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/40 text-rose-200 text-xs font-semibold rounded-xl transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Xóa ghi chú</span>
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </form>
+            )}
+
+            {activeTab === "review" && (
               <form onSubmit={handleReviewSubmit} className="space-y-4 pt-2">
                 <div className="space-y-2">
                   <label className="text-xs text-gray-300 block">Số sao đánh giá:</label>
@@ -742,13 +989,26 @@ export default function LearningPlayerPage() {
                   />
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={submittingReview}
-                  className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-700 text-white text-xs font-bold rounded-xl transition-all"
-                >
-                  {submittingReview ? "Đang gửi..." : hasReviewed ? "Cập nhật đánh giá" : "Gửi đánh giá"}
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={submittingReview}
+                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-700 text-white text-xs font-bold rounded-xl transition-all"
+                  >
+                    {submittingReview ? "Đang gửi..." : hasReviewed ? "Cập nhật đánh giá" : "Gửi đánh giá"}
+                  </button>
+                  {hasReviewed && (
+                    <button
+                      type="button"
+                      disabled={submittingReview}
+                      onClick={handleDeleteMyReview}
+                      className="inline-flex items-center gap-1 px-4 py-2.5 bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/40 text-rose-200 text-xs font-semibold rounded-xl transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Xóa đánh giá</span>
+                    </button>
+                  )}
+                </div>
               </form>
             )}
           </div>

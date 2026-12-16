@@ -103,9 +103,8 @@ export function Footer() {
             <div className="space-y-1.5 text-xs text-slate-400">
               <p className="font-semibold text-slate-200">Codemy E-Learning Platform</p>
               <p className="text-xs text-slate-400">Nền tảng học lập trình thực chiến & phát triển sự nghiệp CNTT</p>
-              <div className="pt-2 flex items-center gap-1.5 text-emerald-400 text-xs font-medium">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
-                <span>Hệ thống hoạt động bình thường</span>
+              <div className="pt-2 flex items-center gap-1.5 text-indigo-300 text-xs font-medium">
+                <span>Kiến trúc Microservices · Spring Boot &amp; Next.js</span>
               </div>
             </div>
           </div>

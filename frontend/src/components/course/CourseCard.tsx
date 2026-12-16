@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { Star, Clock, User, Users, ArrowRight } from "lucide-react";
 import { formatVND, formatDuration } from "@/lib/utils";
@@ -50,42 +50,25 @@ const LEVEL_MAP: Record<string, { label: string; badgeClass: string }> = {
 };
 
 export function CourseCard({ course }: CourseCardProps) {
-  const rating = Number(course.averageRating || 5.0).toFixed(1);
   const reviewsCount = course.totalReviews || 0;
-  const levelInfo = LEVEL_MAP[course.level] || {
-    label: course.level.replace("_", " "),
+  const rating = reviewsCount > 0 && course.averageRating != null ? Number(course.averageRating).toFixed(1) : "Mới";
+  const levelKey = course.level || "ALL_LEVELS";
+  const levelInfo = LEVEL_MAP[levelKey] || {
+    label: levelKey.replace("_", " "),
     badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
   };
 
-  const [nowMs, setNowMs] = useState<number | null>(null);
-
-  useEffect(() => {
-    setNowMs(Date.now());
-  }, [course.promotionEndAt]);
-
   const isFree = course.price === 0;
-  const isPromoExpired = Boolean(nowMs !== null && course.promotionEndAt && new Date(course.promotionEndAt).getTime() <= nowMs);
-  const hasDiscount = Boolean(course.salePrice && course.salePrice < course.price && !isPromoExpired);
+  const hasDiscount = course.salePrice != null && course.salePrice < course.price;
   const discountPercent = course.discountPercent || (hasDiscount && course.salePrice ? Math.round(((course.price - course.salePrice) / course.price) * 100) : 0);
-
-  const getRemainingPromoText = (endAt?: string | null) => {
-    if (!endAt || nowMs === null) return null;
-    const diff = new Date(endAt).getTime() - nowMs;
-    if (diff <= 0) return null;
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    if (days >= 1) return `Ưu đãi còn ${days} ngày`;
-    const hours = Math.floor(diff / (1000 * 60 * 60));
-    const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    return `Ưu đãi còn ${hours}h ${mins}m`;
-  };
-
-  const promoRemaining = hasDiscount && course.promotionEndAt ? getRemainingPromoText(course.promotionEndAt) : null;
 
   return (
     <article className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-slate-900/5 hover:border-blue-300/80 transition-all duration-300 flex flex-col h-full">
       {/* Thumbnail Aspect 16:9 */}
       <Link 
         href={`/courses/${course.slug}`} 
+        tabIndex={-1}
+        aria-hidden="true"
         className="relative aspect-video overflow-hidden bg-slate-100 block"
       >
         <img
@@ -98,18 +81,10 @@ export function CourseCard({ course }: CourseCardProps) {
         
         {/* Top Level Badge */}
         <div className="absolute top-3 left-3 pointer-events-none">
-          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border shadow-xs backdrop-blur-md ${levelInfo.badgeClass}`}>
+          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border shadow-sm backdrop-blur-md ${levelInfo.badgeClass}`}>
             {levelInfo.label}
           </span>
         </div>
-
-        {/* Promo Countdown Badge on Thumbnail Bottom */}
-        {promoRemaining && (
-          <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/85 backdrop-blur-md text-amber-300 border border-amber-400/25 text-xs font-medium shadow-md pointer-events-none">
-            <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span>{promoRemaining}</span>
-          </div>
-        )}
       </Link>
 
       {/* Content Body */}
@@ -125,7 +100,7 @@ export function CourseCard({ course }: CourseCardProps) {
             <div className="flex items-center text-amber-500">
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
               <span className="font-bold text-slate-800 ml-1 tabular-nums">{rating}</span>
-              <span className="text-slate-400 text-xs ml-1">({reviewsCount})</span>
+              {reviewsCount > 0 && <span className="text-slate-400 text-xs ml-1">({reviewsCount})</span>}
             </div>
           </div>
 

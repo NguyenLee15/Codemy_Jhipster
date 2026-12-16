@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
     <div className="min-h-[85vh] flex flex-col justify-center items-center px-4 py-12 bg-gradient-to-b from-slate-50 via-white to-slate-100">
       <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200/80 shadow-xl shadow-slate-200/50 p-8 space-y-6">
         {!sent ? (
-          <div className="space-y-6 animate-in fade-in duration-300">
+          <div className="space-y-6">
             {/* Header */}
             <div className="space-y-2">
               <h1 className="text-2xl font-black text-slate-900 tracking-tight">
@@ -66,6 +66,7 @@ export default function ForgotPasswordPage() {
                     id="fg-email"
                     type="email"
                     autoComplete="email"
+                    aria-invalid={!!error}
                     placeholder="ban@email.com"
                     value={email}
                     onChange={(e) => {
@@ -85,7 +86,7 @@ export default function ForgotPasswordPage() {
                   />
                 </div>
                 {error && (
-                  <p className="text-[11px] font-medium text-red-600 flex items-center gap-1 mt-1">
+                  <p role="alert" className="text-[11px] font-medium text-red-600 flex items-center gap-1 mt-1">
                     <AlertCircle className="w-3 h-3 shrink-0" />
                     <span>{error}</span>
                   </p>
@@ -113,7 +114,7 @@ export default function ForgotPasswordPage() {
             </div>
           </div>
         ) : (
-          <div className="space-y-6 text-center animate-in zoom-in-95 fade-in duration-300 py-2">
+          <div className="space-y-6 text-center py-2">
             <div className="w-20 h-20 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto shadow-inner">
               <Mail className="w-10 h-10" />
             </div>

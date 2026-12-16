@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, type Variants } from "framer-motion";
 import { 
@@ -12,11 +12,11 @@ import {
   Database,
   Terminal,
   Layers,
-  Star,
   Users,
-  Compass
+  Compass,
+  AlertCircle
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, getErrorMessage } from "@/lib/api";
 import { Course, CourseCard } from "@/components/course/CourseCard";
 
 const containerVariants: Variants = {
@@ -38,34 +38,50 @@ const itemVariants: Variants = {
   },
 };
 
+interface CategoryItem {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+}
+
 export default function HomePage() {
   const [courses, setCourses] = useState<Course[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [totalCourses, setTotalCourses] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"ALL" | "BACKEND" | "FRONTEND">("ALL");
+  const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"ALL" | number>("ALL");
 
-  useEffect(() => {
-    async function fetchCourses() {
-      try {
-        const res = await api.get("/services/course/api/courses?page=0&size=6");
-        const list = Array.isArray(res.data) ? res.data : (res.data?.content || []);
-        setCourses(list);
-      } catch (err) {
-        console.error("Lỗi tải danh sách khóa học:", err);
-      } finally {
-        setLoading(false);
-      }
+  const fetchHomeData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [coursesRes, catRes] = await Promise.all([
+        api.get("/services/course/api/courses?page=0&size=6"),
+        api.get("/services/course/api/categories?page=0&size=20").catch(() => ({ data: [] })),
+      ]);
+      const list = Array.isArray(coursesRes.data) ? coursesRes.data : (coursesRes.data?.content || []);
+      setCourses(list);
+      const headerTotal = Number(coursesRes.headers?.["x-total-count"]);
+      setTotalCourses(Number.isFinite(headerTotal) ? headerTotal : list.length);
+
+      const catList = Array.isArray(catRes.data) ? catRes.data : (catRes.data?.content || []);
+      setCategories(catList);
+    } catch (err) {
+      setError(getErrorMessage(err, "Không thể tải danh sách khóa học."));
+    } finally {
+      setLoading(false);
     }
-    fetchCourses();
   }, []);
 
+  useEffect(() => {
+    void fetchHomeData();
+  }, [fetchHomeData]);
+
   const filteredCourses = courses.filter((c) => {
-    if (activeTab === "BACKEND") {
-      return c.categoryId === 1 || c.categoryId === 3 || c.categoryId === 4;
-    }
-    if (activeTab === "FRONTEND") {
-      return c.categoryId === 2 || c.categoryId === 5;
-    }
-    return true;
+    if (activeTab === "ALL") return true;
+    return Number(c.categoryId) === Number(activeTab);
   });
 
   return (
@@ -111,7 +127,7 @@ export default function HomePage() {
                 </Link>
                 <Link
                   href="/login?tab=register"
-                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-slate-700 bg-white hover:bg-slate-50 active:scale-[0.97] border border-slate-300 shadow-xs transition-all text-sm min-h-[46px]"
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-slate-700 bg-white hover:bg-slate-50 active:scale-[0.97] border border-slate-300 shadow-sm transition-all text-sm min-h-[46px]"
                 >
                   <Users className="w-4 h-4 text-slate-500" />
                   <span>Đăng ký học viên</span>
@@ -121,11 +137,10 @@ export default function HomePage() {
               {/* Trust Indicators */}
               <div className="pt-8 border-t border-slate-200/80 grid grid-cols-3 gap-6">
                 <div>
-                  <div className="flex items-center gap-1.5">
-                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                    <p className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight tabular-nums">5.0 / 5.0</p>
-                  </div>
-                  <p className="text-xs text-slate-500 font-medium mt-1">Đánh giá thực tế</p>
+                  <p className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight tabular-nums">
+                    {totalCourses > 0 ? `${totalCourses}+` : "Thực chiến"}
+                  </p>
+                  <p className="text-xs text-slate-500 font-medium mt-1">Khóa học chất lượng</p>
                 </div>
                 <div>
                   <p className="text-xl sm:text-2xl font-black text-blue-600 tracking-tight tabular-nums">100%</p>
@@ -205,37 +220,36 @@ export default function HomePage() {
           </div>
 
           {/* Category Filter Tabs */}
-          <div className="flex items-center gap-1.5 bg-slate-100/80 p-1 rounded-xl self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/80 p-1 rounded-xl self-start sm:self-auto" role="tablist">
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "ALL"}
               onClick={() => setActiveTab("ALL")}
               className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
                 activeTab === "ALL" 
-                  ? "bg-white text-slate-950 shadow-xs" 
+                  ? "bg-white text-slate-950 shadow-sm" 
                   : "text-slate-600 hover:text-slate-950"
               }`}
             >
               Tất cả
             </button>
-            <button
-              onClick={() => setActiveTab("BACKEND")}
-              className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                activeTab === "BACKEND" 
-                  ? "bg-white text-slate-950 shadow-xs" 
-                  : "text-slate-600 hover:text-slate-950"
-              }`}
-            >
-              Backend Java
-            </button>
-            <button
-              onClick={() => setActiveTab("FRONTEND")}
-              className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                activeTab === "FRONTEND" 
-                  ? "bg-white text-slate-950 shadow-xs" 
-                  : "text-slate-600 hover:text-slate-950"
-              }`}
-            >
-              Frontend React
-            </button>
+            {categories.slice(0, 4).map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === cat.id}
+                onClick={() => setActiveTab(cat.id)}
+                className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
+                  activeTab === cat.id
+                    ? "bg-white text-slate-950 shadow-sm"
+                    : "text-slate-600 hover:text-slate-950"
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -249,6 +263,18 @@ export default function HomePage() {
                 <div className="h-6 bg-slate-100 rounded w-1/3 pt-4" />
               </div>
             ))}
+          </div>
+        ) : error ? (
+          <div role="alert" className="text-center py-12 bg-white rounded-2xl border border-rose-200 space-y-3">
+            <AlertCircle className="w-9 h-9 text-rose-500 mx-auto" />
+            <p className="text-sm font-semibold text-rose-700">{error}</p>
+            <button
+              type="button"
+              onClick={() => void fetchHomeData()}
+              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+            >
+              Thử lại
+            </button>
           </div>
         ) : filteredCourses.length > 0 ? (
           <motion.div 
@@ -278,7 +304,7 @@ export default function HomePage() {
             href="/courses"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs text-blue-600 bg-blue-50/80 hover:bg-blue-600 hover:text-white transition-all active:scale-[0.97]"
           >
-            <span>Khám phá toàn bộ {courses.length} khóa học</span>
+            <span>Khám phá toàn bộ {totalCourses || courses.length} khóa học</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -374,19 +400,27 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {[
-              { name: "Lập trình Web", desc: "HTML, CSS, JS & Frontend", href: "/courses", color: "bg-teal-50 text-teal-700 border-teal-200/80 hover:border-teal-400" },
-              { name: "Backend & Java", desc: "Spring Boot, REST API & Security", href: "/courses", color: "bg-blue-50 text-blue-700 border-blue-200/80 hover:border-blue-400" },
-              { name: "Cơ sở dữ liệu", desc: "MySQL, Index & Tối ưu hóa SQL", href: "/courses", color: "bg-amber-50 text-amber-800 border-amber-200/80 hover:border-amber-400" },
-              { name: "DevOps & Cloud", desc: "Docker, CI/CD & Production", href: "/courses", color: "bg-slate-100 text-slate-800 border-slate-200 hover:border-slate-400" },
-            ].map((cat, i) => (
+            {(categories.length > 0
+              ? categories.slice(0, 4).map((c) => ({
+                  id: c.id,
+                  name: c.name,
+                  desc: c.description || `Lộ trình chuyên sâu về ${c.name}`,
+                  href: `/courses?category=${c.id}`,
+                }))
+              : [
+                  { id: 1, name: "Lập trình Web", desc: "HTML, CSS, JS & Frontend", href: "/courses" },
+                  { id: 2, name: "Backend & Java", desc: "Spring Boot, REST API & Security", href: "/courses" },
+                  { id: 3, name: "Cơ sở dữ liệu", desc: "MySQL, Index & Tối ưu hóa SQL", href: "/courses" },
+                  { id: 4, name: "Kiến trúc hệ thống", desc: "Microservices & Clean Architecture", href: "/courses" },
+                ]
+            ).map((cat) => (
               <Link
-                key={i}
+                key={cat.id}
                 href={cat.href}
-                className={`p-5 rounded-2xl border transition-all duration-200 hover:-translate-y-1 hover:shadow-md flex flex-col justify-between space-y-2 bg-white`}
+                className="p-5 rounded-2xl border border-slate-200/80 hover:border-blue-300 transition-all duration-200 hover:-translate-y-1 hover:shadow-md flex flex-col justify-between space-y-2 bg-white"
               >
                 <div>
-                  <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border mb-2 ${cat.color}`}>
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold border mb-2 bg-blue-50 text-blue-700 border-blue-200/80">
                     {cat.name}
                   </span>
                   <p className="text-xs text-slate-500 line-clamp-2">
