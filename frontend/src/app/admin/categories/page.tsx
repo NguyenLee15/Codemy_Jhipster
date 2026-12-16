@@ -133,6 +133,7 @@ export default function AdminCategoriesPage() {
       name: name.trim(),
       slug: slug.trim(),
       description: description.trim(),
+      parentId: parentId ? Number(parentId) : null,
       active: true,
     };
     if (editingCategory) {

@@ -20,27 +20,8 @@ export function Footer() {
             </Link>
             
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              Nền tảng đào tạo lập trình thực chiến chuẩn doanh nghiệp. Thiết kế theo kiến trúc JHipster Microservices &amp; Modular Monolith, bảo mật OAuth2 UAA (JWT RS256) và giao diện Next.js tối ưu hiệu năng.
+              Nền tảng học lập trình trực tuyến thực chiến. Giúp bạn xây dựng nền tảng vững chắc, thực hành qua dự án thật và tự tin ứng tuyển vị trí lập trình viên.
             </p>
-
-            {/* Tech Stack Pills */}
-            <div className="pt-2 flex flex-wrap gap-1.5">
-              <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
-                JHipster / OAuth2 UAA
-              </span>
-              <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
-                Java 11 / Spring Boot 2
-              </span>
-              <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
-                MySQL 8 / Liquibase
-              </span>
-              <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
-                Next.js 14 App Router
-              </span>
-              <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-300">
-                PayOS VietQR
-              </span>
-            </div>
           </div>
 
           {/* Col 2: Learning Roadmaps */}

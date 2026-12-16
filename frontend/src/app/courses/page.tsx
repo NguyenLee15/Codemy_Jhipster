@@ -166,7 +166,7 @@ function CoursesContent() {
               Thư viện Khóa học Lập trình
             </h1>
             <p className="text-sm text-slate-500 mt-1">
-              Lộ trình từ nền tảng đến kiến trúc doanh nghiệp, tối ưu SQL và Cloud Production.
+              Lộ trình học bài bản từ cơ bản đến thực hành dự án thực tế, giúp bạn tự tin ứng tuyển.
             </p>
           </div>
 

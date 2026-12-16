@@ -6,15 +6,15 @@ import { motion, type Variants } from "framer-motion";
 import { 
   Sparkles, 
   ArrowRight, 
-  Zap, 
   GraduationCap, 
   CheckCircle2,
-  Database,
   Terminal,
   Layers,
   Users,
   Compass,
-  AlertCircle
+  AlertCircle,
+  PlayCircle,
+  Star
 } from "lucide-react";
 import { api, getErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -114,21 +114,21 @@ export default function HomePage() {
               transition={{ duration: 0.5, ease: "easeOut" }}
               className="lg:col-span-7 space-y-6 text-left"
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-semibold tracking-wide shadow-sm">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>Nền tảng E-Learning thực chiến chuẩn doanh nghiệp</span>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200/80 text-indigo-700 text-xs font-semibold tracking-wide">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Học lập trình bài bản · Làm được dự án thật</span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-950 tracking-tight leading-[1.12]">
                 Làm chủ kỹ năng lập trình{" "}
-                <span className="text-blue-600 underline decoration-blue-200 underline-offset-8">
+                <span className="text-indigo-600 underline decoration-indigo-200 underline-offset-8">
                   thực tế
                 </span>{" "}
-                với mã nguồn chuẩn
+                để tự tin đi làm
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl font-normal">
-                Học qua các dự án sản xuất thực tế: Spring Boot 2, Java 11, MySQL tối ưu hóa và Next.js App Router. Kích hoạt khóa học tức thì với cổng thanh toán tự động VietQR.
+                Lộ trình học từ cơ bản đến nâng cao qua các dự án thực tế. Video bài giảng dễ hiểu, lưu tiến độ tự động và kích hoạt khóa học ngay lập tức qua VietQR.
               </p>
 
               {/* CTAs */}
@@ -169,50 +169,61 @@ export default function HomePage() {
               </div>
             </motion.div>
 
-            {/* Right 5 cols: Live Architecture & Terminal Window */}
+            {/* Right 5 cols: Learner Experience Preview Card */}
             <motion.div 
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
               className="lg:col-span-5"
             >
-              <div className="bg-slate-950 text-slate-200 rounded-3xl p-6 border border-slate-800/80 space-y-5 relative overflow-hidden">
-                <div className="flex items-center justify-between border-b border-slate-800/80 pb-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-rose-500/80 inline-block" />
-                    <span className="w-3 h-3 rounded-full bg-amber-500/80 inline-block" />
-                    <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
-                    <span className="text-xs text-slate-400 font-mono ml-2">PaymentService.java</span>
+              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-xl shadow-indigo-950/5 space-y-5 relative overflow-hidden">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                      <PlayCircle className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">Trải nghiệm học tập</p>
+                      <p className="text-xs text-slate-500">Học mọi lúc, lưu tiến độ tự động</p>
+                    </div>
                   </div>
-                  <span className="text-xs font-mono text-blue-400 bg-blue-950/80 px-2.5 py-0.5 rounded-full border border-blue-800/60">
-                    Clean Architecture
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200/80">
+                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                    <span>4.9/5</span>
                   </span>
                 </div>
 
-                <div className="space-y-1.5 font-mono text-xs leading-relaxed text-slate-300">
-                  <p className="text-slate-400">{"// Giao dịch thanh toán an toàn ACID"}</p>
-                  <p><span className="text-blue-400 font-medium">@Transactional</span></p>
-                  <p><span className="text-blue-400 font-medium">public class</span> <span className="text-slate-100 font-semibold">PaymentService</span> &#123;</p>
-                  <p className="pl-4 text-slate-300">private final <span className="text-slate-100 font-medium">PayOSService</span> payOS;</p>
-                  <p className="pl-4 text-slate-400">{"// Tạo mã QR & Webhook callback tức thì"}</p>
-                  <p className="pl-4"><span className="text-blue-400 font-medium">return</span> payOS.createPaymentUrl(order);</p>
-                  <p>&#125;</p>
-                </div>
-
-                <div className="pt-3.5 border-t border-slate-800/80 grid grid-cols-2 gap-4 text-xs">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Database className="w-4 h-4 text-blue-400 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="font-semibold text-slate-100 text-xs truncate">MySQL 8 & Index</p>
-                      <p className="text-xs text-slate-400 truncate">B-Tree Range Scan</p>
+                <div className="space-y-3 text-xs sm:text-sm text-slate-700">
+                  <div className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-slate-900 text-xs">Video HD ngắn gọn, đi thẳng vào trọng tâm</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Kèm tài liệu PDF &amp; mã nguồn mẫu từng bài.</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Zap className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="font-semibold text-slate-100 text-xs truncate">PayOS VietQR</p>
-                      <p className="text-xs text-slate-400 truncate">Webhook tự động</p>
+                  <div className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-slate-900 text-xs">Ghi chú ngay trên dòng thời gian video</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Dễ dàng ôn tập lại kiến thức quan trọng.</p>
                     </div>
+                  </div>
+                  <div className="flex items-start gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-slate-900 text-xs">Thanh toán VietQR &amp; vào học sau 30 giây</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Tự động mở khóa ngay khi chuyển khoản xong.</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2 space-y-2">
+                  <div className="flex items-center justify-between text-xs font-semibold">
+                    <span className="text-slate-600">Tỷ lệ học viên hoàn thành khóa học</span>
+                    <span className="text-indigo-600 tabular-nums font-bold">85%</span>
+                  </div>
+                  <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-gradient-to-r from-indigo-600 to-blue-500 rounded-full w-[85%]" />
                   </div>
                 </div>
               </div>

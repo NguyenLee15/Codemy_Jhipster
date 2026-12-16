@@ -435,8 +435,16 @@ export default function CourseDetailPage() {
               <div className="flex flex-wrap items-center gap-6 pt-3 text-xs text-slate-300 border-t border-slate-800/80">
                 <div className="flex items-center gap-1.5 text-amber-400 font-bold">
                   <Star className="w-4 h-4 fill-amber-400" />
-                  <span className="tabular-nums text-sm">{Number(course.averageRating || 5.0).toFixed(1)}</span>
-                  <span className="text-slate-400 font-normal">({course.totalReviews || 0} học viên đánh giá)</span>
+                  <span className="tabular-nums text-sm">
+                    {(course.totalReviews || 0) > 0 && course.averageRating != null
+                      ? Number(course.averageRating).toFixed(1)
+                      : "Mới"}
+                  </span>
+                  <span className="text-slate-400 font-normal">
+                    {(course.totalReviews || 0) > 0
+                      ? `(${course.totalReviews} học viên đánh giá)`
+                      : "(Chưa có đánh giá)"}
+                  </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-slate-300">
                   <User className="w-4 h-4 text-blue-400" />

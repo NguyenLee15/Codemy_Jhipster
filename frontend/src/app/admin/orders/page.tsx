@@ -112,6 +112,10 @@ export default function AdminOrdersPage() {
                         <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
                           <Clock className="w-3 h-3" /> Chờ thanh toán
                         </span>
+                      ) : o.status === "REFUNDED" ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
+                          Đã hoàn tiền
+                        </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-200">
                           <XCircle className="w-3 h-3" /> Đã hủy

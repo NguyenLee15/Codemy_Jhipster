@@ -115,7 +115,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
       {/* Sidebar */}
-      <aside className="w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col justify-between flex-shrink-0">
+      <aside className="w-full md:w-64 md:sticky md:top-0 md:h-screen bg-slate-900 text-slate-300 flex flex-col justify-between flex-shrink-0">
         <div>
           <div className="p-6 border-b border-slate-800 flex items-center justify-between">
             <div className="flex items-center gap-2">

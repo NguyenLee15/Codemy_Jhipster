@@ -204,10 +204,44 @@ function LoginContent() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between items-center px-4 py-6 bg-gradient-to-b from-slate-50 via-white to-slate-100">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-slate-50">
+      {/* Left Branding Panel (Desktop Split-Screen) */}
+      <div className="hidden lg:flex lg:col-span-5 bg-slate-950 text-white p-12 flex-col justify-between relative overflow-hidden">
+        <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-indigo-600/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-blue-500/20 blur-3xl" />
+        <div className="relative z-10">
+          <Link href="/" className="inline-flex items-center gap-2.5 group">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <span className="font-black text-xl tracking-tight text-white">
+              Codemy<span className="text-indigo-400">.</span>
+            </span>
+          </Link>
+        </div>
+
+        <div className="relative z-10 space-y-5 max-w-md">
+          <h2 className="text-3xl font-black leading-tight tracking-tight">
+            Học lập trình bài bản,{" "}
+            <span className="bg-gradient-to-r from-indigo-400 to-cyan-300 bg-clip-text text-transparent">
+              làm được dự án thật
+            </span>
+          </h2>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Video HD ngắn gọn, ghi chú ngay trên bài học, lưu tiến độ tự động và mở khóa tức thì sau 30 giây qua VietQR.
+          </p>
+        </div>
+
+        <p className="relative z-10 text-xs text-slate-500">
+          © {new Date().getFullYear()} Codemy E-Learning Platform.
+        </p>
+      </div>
+
+      {/* Right Auth Column */}
+      <div className="lg:col-span-7 flex flex-col justify-between items-center px-4 py-6 bg-gradient-to-b from-slate-50 via-white to-slate-100">
       {/* Top Brand Bar / Back Link */}
       <header className="w-full max-w-md flex items-center justify-between py-2">
-        <Link href="/" className="flex items-center gap-2 group">
+        <Link href="/" className="flex lg:hidden items-center gap-2 group">
           <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-200 group-hover:scale-105 transition-transform">
             <BookOpen className="w-4 h-4" />
           </div>
@@ -293,13 +327,17 @@ function LoginContent() {
         {/* Form */}
         {tab === "login" ? (
           <form onSubmit={handleLogin} className="space-y-4" noValidate>
-            {/* Email field */}
+            {/* Email or Username field */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Email:</label>
+              <label htmlFor="login-identifier" className="text-xs font-semibold text-gray-700">
+                Email hoặc tên đăng nhập:
+              </label>
               <div className="relative">
                 <input
-                  type="email"
-                  placeholder="vidu@gmail.com"
+                  id="login-identifier"
+                  type="text"
+                  autoComplete="username"
+                  placeholder="vidu@gmail.com hoặc tên đăng nhập"
                   value={email}
                   onChange={(e) => handleEmailChange(e.target.value)}
                   className={`w-full pl-10 pr-4 py-2.5 text-sm rounded-xl transition-colors focus:outline-none focus:ring-2 ${
@@ -347,7 +385,6 @@ function LoginContent() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
                   aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                  tabIndex={-1}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -370,7 +407,7 @@ function LoginContent() {
                   className="w-4 h-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
                 />
                 <span className="text-xs text-gray-600 group-hover:text-gray-900 transition-colors">
-                  Ghi nhớ mật khẩu
+                  Duy trì đăng nhập
                 </span>
               </label>
 
@@ -422,13 +459,17 @@ function LoginContent() {
               )}
             </div>
 
-            {/* Email field */}
+            {/* Email or Username field */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Email:</label>
+              <label htmlFor="login-identifier" className="text-xs font-semibold text-gray-700">
+                Email hoặc tên đăng nhập:
+              </label>
               <div className="relative">
                 <input
-                  type="email"
-                  placeholder="vidu@gmail.com"
+                  id="login-identifier"
+                  type="text"
+                  autoComplete="username"
+                  placeholder="vidu@gmail.com hoặc tên đăng nhập"
                   value={email}
                   onChange={(e) => handleEmailChange(e.target.value)}
                   className={`w-full pl-10 pr-4 py-2.5 text-sm rounded-xl transition-colors focus:outline-none focus:ring-2 ${
@@ -476,7 +517,6 @@ function LoginContent() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none transition-colors"
                   aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                  tabIndex={-1}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -598,6 +638,7 @@ function LoginContent() {
           © {new Date().getFullYear()} Codemy. Nền tảng học lập trình thực chiến.
         </p>
       </footer>
+      </div>
     </div>
   );
 }

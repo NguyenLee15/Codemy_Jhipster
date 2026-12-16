@@ -49,12 +49,14 @@ function ActivateContent() {
 
         {status === "success" && (
           <div className="flex flex-col items-center gap-4">
-            <CheckCircle2 className="w-12 h-12 text-emerald-600" />
-            <h1 className="text-xl font-bold text-gray-900">Kích hoạt thành công!</h1>
-            <p className="text-sm text-gray-600">{message}</p>
+            <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CheckCircle2 className="w-9 h-9" />
+            </div>
+            <h1 className="text-xl font-black text-slate-900">Kích hoạt thành công!</h1>
+            <p className="text-sm text-slate-600">{message}</p>
             <Link
               href="/login"
-              className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition-colors"
+              className="mt-2 inline-flex items-center gap-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-indigo-600/20 transition-all"
             >
               <span>Đăng nhập ngay</span>
               <ArrowRight className="w-4 h-4" />
@@ -64,12 +66,15 @@ function ActivateContent() {
 
         {status === "error" && (
           <div className="flex flex-col items-center gap-4">
-            <AlertCircle className="w-12 h-12 text-red-500" />
-            <h1 className="text-xl font-bold text-gray-900">Kích hoạt thất bại</h1>
-            <p className="text-sm text-gray-600">{message}</p>
+            <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center">
+              <AlertCircle className="w-9 h-9" />
+            </div>
+            <h1 className="text-xl font-black text-slate-900">Kích hoạt thất bại</h1>
+            <p className="text-sm text-slate-600">{message}</p>
+            <p className="text-xs text-slate-500">Vui lòng kiểm tra lại đường dẫn đầy đủ trong email hoặc đăng ký lại.</p>
             <Link
               href="/login"
-              className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-semibold rounded-xl transition-colors"
+              className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold rounded-xl transition-colors"
             >
               <span>Quay lại trang đăng nhập</span>
             </Link>

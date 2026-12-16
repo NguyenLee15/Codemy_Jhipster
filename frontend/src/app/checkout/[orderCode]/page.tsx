@@ -345,11 +345,32 @@ export default function CheckoutPage() {
             )}
           </div>
 
-          <div className="text-xs text-slate-500 space-y-1">
+          <div className="text-xs text-slate-500 space-y-2">
             <p className="font-semibold text-slate-800">Số tiền cần thanh toán:</p>
             <p className="text-2xl font-black text-indigo-600 tabular-nums">
               {formatVND(order?.finalAmount ?? 0)}
             </p>
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+              {qrDataUrl && (
+                <a
+                  href={qrDataUrl}
+                  download={`vietqr-${orderCode}.png`}
+                  className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors"
+                >
+                  Tải mã QR
+                </a>
+              )}
+              {payOSData?.paymentUrl && (
+                <a
+                  href={payOSData.paymentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs transition-colors"
+                >
+                  Mở trang PayOS
+                </a>
+              )}
+            </div>
           </div>
 
           <div className="pt-2 text-[11px] text-slate-400">

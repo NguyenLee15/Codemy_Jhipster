@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Mail, ArrowLeft, AlertCircle, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,13 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,6 +39,7 @@ export default function ForgotPasswordPage() {
         headers: { "Content-Type": "text/plain" },
       });
       setSent(true);
+      setCooldown(60);
       toast.success("Đã gửi hướng dẫn đặt lại mật khẩu!");
     } catch (err) {
       setError(getErrorMessage(err));
@@ -126,20 +134,46 @@ export default function ForgotPasswordPage() {
               <p className="text-sm text-slate-600 leading-relaxed">
                 Nếu <strong className="text-slate-900">{email}</strong> đã đăng ký trong hệ thống, bạn sẽ nhận được email hướng dẫn đặt lại mật khẩu trong ít phút.
               </p>
+              <p className="text-xs text-slate-500">
+                Không thấy email? Hãy kiểm tra thêm thư mục <strong>Spam / Quảng cáo</strong>.
+              </p>
             </div>
 
             <div className="pt-2 flex flex-col gap-3 items-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setSent(false);
-                  setEmail("");
-                  setError(null);
-                }}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-sm transition-all"
-              >
-                Dùng email khác
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  disabled={cooldown > 0 || loading}
+                  onClick={async () => {
+                    setLoading(true);
+                    try {
+                      await api.post("/services/uaa/api/account/reset-password/init", email.trim(), {
+                        headers: { "Content-Type": "text/plain" },
+                      });
+                      setCooldown(60);
+                      toast.success("Đã gửi lại email hướng dẫn.");
+                    } catch (err: any) {
+                      toast.error(getErrorMessage(err));
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-xs font-semibold shadow-sm transition-all tabular-nums"
+                >
+                  {cooldown > 0 ? `Gửi lại sau ${cooldown}s` : "Gửi lại email"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSent(false);
+                    setEmail("");
+                    setError(null);
+                  }}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-sm transition-all"
+                >
+                  Dùng email khác
+                </button>
+              </div>
 
               <Link
                 href="/login"

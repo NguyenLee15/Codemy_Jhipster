@@ -25,6 +25,7 @@ import { toast } from "sonner";
 interface OrderItem {
   id: number;
   courseTitleSnapshot: string;
+  courseSlug?: string;
   finalPrice: number;
 }
 
@@ -264,7 +265,16 @@ export default function MyOrdersPage() {
                     <ul className="space-y-1">
                       {order.items.map((it) => (
                         <li key={it.id} className="text-xs text-slate-600 flex items-center justify-between gap-4 max-w-lg">
-                          <span className="truncate">{it.courseTitleSnapshot}</span>
+                          {it.courseSlug ? (
+                            <Link
+                              href={order.status === "PAID" ? `/learning/${it.courseSlug}` : `/courses/${it.courseSlug}`}
+                              className="truncate font-medium text-indigo-600 hover:underline"
+                            >
+                              {it.courseTitleSnapshot}
+                            </Link>
+                          ) : (
+                            <span className="truncate">{it.courseTitleSnapshot}</span>
+                          )}
                           <span className="font-semibold text-slate-900 tabular-nums shrink-0">{formatVND(it.finalPrice)}</span>
                         </li>
                       ))}
