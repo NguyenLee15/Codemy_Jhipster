@@ -103,7 +103,7 @@ export default function HomePage() {
   return (
     <div className="space-y-10 lg:space-y-14 pb-12">
       {/* Hero Section: Senior UI Split 50/50 Layout */}
-      <section className="relative overflow-hidden pt-6 pb-8 lg:pt-10 lg:pb-12 border-b border-slate-200/70 bg-gradient-to-b from-slate-50/80 via-white to-slate-50/40">
+      <section className="relative overflow-hidden pt-8 pb-10 lg:pt-12 lg:pb-14 border-b border-slate-200/70 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-100/60 via-slate-50 to-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             
@@ -135,7 +135,7 @@ export default function HomePage() {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
                 <Link
                   href="/courses"
-                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.97] shadow-md shadow-blue-600/20 transition-all text-sm min-h-[46px]"
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl font-bold text-white bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 active:scale-[0.97] shadow-lg shadow-indigo-600/25 transition-all text-sm min-h-[48px]"
                 >
                   <Compass className="w-4 h-4" />
                   <span>Khám phá khóa học</span>

@@ -63,7 +63,7 @@ export function CourseCard({ course }: CourseCardProps) {
   const discountPercent = course.discountPercent || (hasDiscount && course.salePrice ? Math.round(((course.price - course.salePrice) / course.price) * 100) : 0);
 
   return (
-    <article className="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-slate-900/5 hover:border-blue-300/80 transition-all duration-300 flex flex-col h-full">
+    <article className="group bg-white rounded-3xl border border-slate-200/80 overflow-hidden shadow-sm hover:shadow-xl hover:shadow-indigo-950/10 hover:-translate-y-1 hover:border-indigo-300/80 transition-all duration-300 flex flex-col h-full">
       {/* Thumbnail Aspect 16:9 */}
       <Link 
         href={`/courses/${course.slug}`} 
@@ -75,16 +75,25 @@ export function CourseCard({ course }: CourseCardProps) {
           src={course.thumbnailUrl || "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80"}
           alt={course.title}
           loading="lazy"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         
         {/* Top Level Badge */}
         <div className="absolute top-3 left-3 pointer-events-none">
-          <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border shadow-sm backdrop-blur-md ${levelInfo.badgeClass}`}>
+          <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border shadow-sm backdrop-blur-md ${levelInfo.badgeClass}`}>
             {levelInfo.label}
           </span>
         </div>
+
+        {/* Discount Badge */}
+        {hasDiscount && discountPercent > 0 && (
+          <div className="absolute top-3 right-3 pointer-events-none">
+            <span className="text-[11px] font-black px-2.5 py-1 rounded-full bg-rose-600 text-white shadow-md shadow-rose-950/30">
+              -{discountPercent}%
+            </span>
+          </div>
+        )}
       </Link>
 
       {/* Content Body */}
