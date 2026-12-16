@@ -76,8 +76,8 @@ spring:
   mail:
     host: ${MAIL_HOST:smtp-relay.brevo.com}
     port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME:ad3069001@smtp-brevo.com}
-    password: ${MAIL_PASSWORD:xsmtpsib-7264d2030d952dac1502dce508a458385072c3f1e2b1f7979379d570d0d1457d-UuUAXckHlzX7hrbS}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
     properties:
       mail:
         smtp:

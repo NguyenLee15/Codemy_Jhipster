@@ -41,8 +41,8 @@ spring:
   datasource:
     type: com.zaxxer.hikari.HikariDataSource
     url: jdbc:mysql://localhost:3306/uaa?useUnicode=true&characterEncoding=utf8&useSSL=false&useLegacyDatetimeCode=false&serverTimezone=UTC&createDatabaseIfNotExist=true
-    username: root
-    password:
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
     hikari:
       poolName: Hikari
       auto-commit: false
@@ -115,8 +115,8 @@ jhipster:
       max-entries: 1000 # Number of objects in each cache entry
   security:
     client-authorization:
-      client-id: internal
-      client-secret: internal
+      client-id: ${OAUTH_INTERNAL_CLIENT_ID:internal}
+      client-secret: ${OAUTH_INTERNAL_CLIENT_SECRET:}
     authentication:
       jwt:
         # Access Token is valid for 5 mins
@@ -139,20 +139,18 @@ jhipster:
   audit-events:
     retention-period: 30 # Number of days before audit events are deleted.
 uaa:
-  #be sure to to change to a different keystore in production!
-  #create one using: keytool -genkey -alias uaa -storetype PKCS12 -keyalg RSA -keysize 2048 -keystore keystore.p12 -validity 3650
   key-store:
-    name: config/tls/keystore.p12
-    password: password
-    alias: selfsigned
+    name: ${UAA_KEYSTORE_NAME:config/tls/keystore.p12}
+    password: ${UAA_KEYSTORE_PASSWORD:}
+    alias: ${UAA_KEYSTORE_ALIAS:}
   web-client-configuration:
     # Access Token is valid for 5 mins
     access-token-validity-in-seconds: 300
     # Refresh Token is valid for 7 days
     refresh-token-validity-in-seconds-for-remember-me: 604800
-    #change client secret in production, keep in sync with gateway configuration
-    client-id: web_app
-    secret: changeit
+    #keep in sync with gateway configuration
+    client-id: ${OAUTH_WEB_APP_CLIENT_ID:web_app}
+    secret: ${OAUTH_WEB_APP_SECRET:}
 # ===================================================================
 # Application specific properties
 # Add your own application properties here, see the ApplicationProperties class

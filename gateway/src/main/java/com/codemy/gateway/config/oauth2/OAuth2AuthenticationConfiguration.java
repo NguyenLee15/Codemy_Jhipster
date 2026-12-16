@@ -1,5 +1,6 @@
 package com.codemy.gateway.config.oauth2;
 
+import com.codemy.gateway.security.AuthoritiesConstants;
 import com.codemy.gateway.security.oauth2.CookieTokenExtractor;
 import com.codemy.gateway.security.oauth2.OAuth2AuthenticationService;
 import com.codemy.gateway.security.oauth2.OAuth2CookieHelper;
@@ -8,34 +9,53 @@ import com.codemy.gateway.web.filter.RefreshTokenFilterConfigurer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.config.annotation.web.configuration.EnableResourceServer;
 import org.springframework.security.oauth2.config.annotation.web.configuration.ResourceServerConfigurerAdapter;
 import org.springframework.security.oauth2.config.annotation.web.configurers.ResourceServerSecurityConfigurer;
 import org.springframework.security.oauth2.provider.authentication.TokenExtractor;
 import org.springframework.security.oauth2.provider.token.TokenStore;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.web.filter.CorsFilter;
 
 /**
- * Cấu hình RefreshFilter để làm mới các Cookie OAuth2 token đã hết hạn.
+ * Cấu hình Resource Server duy nhất cho Gateway (CSRF/CORS, phân quyền route và RefreshFilter).
  */
 @RequiredArgsConstructor
 @Configuration
 @EnableResourceServer
-@EnableGlobalMethodSecurity(prePostEnabled = true, securedEnabled = true)
 @SuppressWarnings("deprecation")
 public class OAuth2AuthenticationConfiguration extends ResourceServerConfigurerAdapter {
     private final OAuth2Properties oAuth2Properties;
     private final OAuth2TokenEndpointClient tokenEndpointClient;
     private final TokenStore tokenStore;
+    private final CorsFilter corsFilter;
 
     @Override
     public void configure(HttpSecurity http) throws Exception {
         http
+            .csrf()
+            .ignoringAntMatchers("/h2-console/**", "/services/**", "/auth/**")
+            .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+        .and()
+            .addFilterBefore(corsFilter, CsrfFilter.class)
+            .headers()
+            .frameOptions()
+            .sameOrigin()
+        .and()
+            .sessionManagement()
+            .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+        .and()
             .authorizeRequests()
             .antMatchers("/auth/login").permitAll()
             .antMatchers("/auth/logout").authenticated()
-            .and()
+            .antMatchers("/api/**").authenticated()
+            .antMatchers("/management/health").permitAll()
+            .antMatchers("/management/info").permitAll()
+            .antMatchers("/management/**").hasAuthority(AuthoritiesConstants.ADMIN)
+        .and()
             .apply(refreshTokenSecurityConfigurerAdapter());
     }
 

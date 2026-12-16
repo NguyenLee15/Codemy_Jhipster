@@ -221,6 +221,11 @@ public class UserService {
 
     public void deleteUser(String login) {
         userRepository.findOneByLogin(login).ifPresent(user -> {
+            ensureNotAdminOrSelf(
+                user,
+                "Không thể xóa tài khoản Quản trị viên",
+                "Không thể tự xóa tài khoản của chính mình"
+            );
             userRepository.delete(user);
             this.clearUserCaches(user);
             recordAudit(currentActorOr(login), "USER_DELETED", "Xóa tài khoản: " + user.getEmail());
