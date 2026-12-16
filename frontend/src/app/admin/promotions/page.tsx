@@ -60,16 +60,23 @@ export default function AdminPromotionsPage() {
   const [busyPromotionId, setBusyPromotionId] = useState<number | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const fetchData = async () => {
+  const [page, setPage] = useState(0);
+  const [totalItems, setTotalItems] = useState(0);
+  const pageSize = 20;
+
+  const fetchData = async (targetPage = page) => {
     try {
       const [promoRes, courseRes] = await Promise.all([
-        api.get("/services/course/api/promotions?page=0&size=100"),
+        api.get(`/services/course/api/promotions?page=${targetPage}&size=${pageSize}`),
         api.get("/services/course/api/courses?page=0&size=100"),
       ]);
 
       const promoList = Array.isArray(promoRes.data)
         ? promoRes.data
         : promoRes.data?.content || [];
+      const rawTotal = promoRes.headers?.["x-total-count"];
+      const parsedTotal = rawTotal != null && rawTotal !== "" ? Number(rawTotal) : NaN;
+      setTotalItems(Number.isFinite(parsedTotal) ? parsedTotal : promoList.length);
       setPromotions(promoList);
 
       const courseList = Array.isArray(courseRes.data)
@@ -384,7 +391,8 @@ export default function AdminPromotionsPage() {
           <p className="text-sm text-slate-500">Đang tải danh sách khuyến mãi...</p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
           <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-100">
                 <tr>
@@ -535,6 +543,40 @@ export default function AdminPromotionsPage() {
               </tbody>
             </table>
           </div>
+          {totalItems > pageSize && (
+            <div className="flex items-center justify-between pt-2 text-xs">
+              <span className="text-slate-500 tabular-nums">
+                Trang {page + 1} / {Math.max(1, Math.ceil(totalItems / pageSize))} ({totalItems} khuyến mãi)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={page === 0}
+                  onClick={() => {
+                    const next = Math.max(0, page - 1);
+                    setPage(next);
+                    void fetchData(next);
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 disabled:opacity-40"
+                >
+                  Trang trước
+                </button>
+                <button
+                  type="button"
+                  disabled={(page + 1) * pageSize >= totalItems}
+                  onClick={() => {
+                    const next = page + 1;
+                    setPage(next);
+                    void fetchData(next);
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 disabled:opacity-40"
+                >
+                  Trang sau
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* Modal Add Promotion */}

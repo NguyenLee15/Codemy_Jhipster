@@ -11,12 +11,19 @@ export default function AdminOrdersPage() {
   const [keyword, setKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(0);
+  const [totalItems, setTotalItems] = useState(0);
+  const pageSize = 20;
 
   useEffect(() => {
     async function fetchOrders() {
+      setLoading(true);
       try {
-        const res = await api.get("/services/course/api/orders?page=0&size=100&sort=id,desc");
+        const res = await api.get(`/services/course/api/orders?page=${page}&size=${pageSize}&sort=id,desc`);
         const list = Array.isArray(res.data) ? res.data : (res.data?.content || []);
+        const rawTotal = res.headers?.["x-total-count"];
+        const parsedTotal = rawTotal != null && rawTotal !== "" ? Number(rawTotal) : NaN;
+        setTotalItems(Number.isFinite(parsedTotal) ? parsedTotal : list.length);
         const sorted = [...list].sort((a: any, b: any) => {
           const timeA = new Date(a.createdAt || 0).getTime() || a.id || 0;
           const timeB = new Date(b.createdAt || 0).getTime() || b.id || 0;
@@ -30,7 +37,7 @@ export default function AdminOrdersPage() {
       }
     }
     fetchOrders();
-  }, []);
+  }, [page]);
 
   const filteredOrders = orders.filter((o) => {
     const matchCode = keyword ? o.orderCode?.toLowerCase().includes(keyword.toLowerCase()) : true;
@@ -81,7 +88,8 @@ export default function AdminOrdersPage() {
           <p className="text-sm text-slate-500">Đang tải danh sách đơn hàng...</p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
           <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-100">
                 <tr>
@@ -127,6 +135,32 @@ export default function AdminOrdersPage() {
               </tbody>
           </table>
         </div>
+        {totalItems > pageSize && (
+          <div className="flex items-center justify-between pt-2 text-xs">
+            <span className="text-slate-500 tabular-nums">
+              Trang {page + 1} / {Math.max(1, Math.ceil(totalItems / pageSize))} ({totalItems} đơn hàng)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 disabled:opacity-40"
+              >
+                Trang trước
+              </button>
+              <button
+                type="button"
+                disabled={(page + 1) * pageSize >= totalItems}
+                onClick={() => setPage((p) => p + 1)}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 disabled:opacity-40"
+              >
+                Trang sau
+              </button>
+            </div>
+          </div>
+        )}
+      </>
       )}
     </div>
   );

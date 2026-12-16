@@ -33,11 +33,18 @@ export default function AdminUsersPage() {
     action: (() => Promise<void>) | null;
   }>({ open: false, title: "", description: "", confirmLabel: "Xác nhận", action: null });
 
+  const [page, setPage] = useState(0);
+  const [totalItems, setTotalItems] = useState(0);
+  const pageSize = 20;
+
   const fetchUsers = useCallback(async () => {
     try {
       const roleQuery = role ? `&role=${role}` : "";
-      const res = await api.get(`/services/uaa/api/users?page=0&size=50${roleQuery}`);
+      const res = await api.get(`/services/uaa/api/users?page=${page}&size=${pageSize}${roleQuery}`);
       const rawList = Array.isArray(res.data) ? res.data : (res.data?.content || []);
+      const rawTotal = res.headers?.["x-total-count"];
+      const parsedTotal = rawTotal != null && rawTotal !== "" ? Number(rawTotal) : NaN;
+      setTotalItems(Number.isFinite(parsedTotal) ? parsedTotal : rawList.length);
       const list = rawList.map((u: any) => {
         const authorities: string[] = Array.isArray(u.authorities) ? u.authorities : [];
         const isAdminAuth =
@@ -58,7 +65,7 @@ export default function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [role]);
+  }, [page, role]);
 
   useEffect(() => {
     fetchUsers();
@@ -240,7 +247,8 @@ export default function AdminUsersPage() {
           <p className="text-sm text-slate-500">Đang tải danh sách người dùng...</p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-x-auto">
           <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 uppercase font-semibold border-b border-slate-100">
                 <tr>
@@ -341,6 +349,32 @@ export default function AdminUsersPage() {
               </tbody>
           </table>
         </div>
+        {totalItems > pageSize && (
+          <div className="flex items-center justify-between pt-2 text-xs">
+            <span className="text-slate-500 tabular-nums">
+              Trang {page + 1} / {Math.max(1, Math.ceil(totalItems / pageSize))} ({totalItems} người dùng)
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page === 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 disabled:opacity-40"
+              >
+                Trang trước
+              </button>
+              <button
+                type="button"
+                disabled={(page + 1) * pageSize >= totalItems}
+                onClick={() => setPage((p) => p + 1)}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 disabled:opacity-40"
+              >
+                Trang sau
+              </button>
+            </div>
+          </div>
+        )}
+      </>
       )}
 
       {modalOpen && (

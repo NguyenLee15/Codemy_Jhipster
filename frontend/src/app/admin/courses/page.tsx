@@ -35,10 +35,17 @@ export default function AdminCoursesPage() {
     loading: false,
   });
 
-  const fetchCourses = async () => {
+  const [page, setPage] = useState(0);
+  const [totalItems, setTotalItems] = useState(0);
+  const pageSize = 20;
+
+  const fetchCourses = async (targetPage = page) => {
     try {
-      const res = await api.get("/services/course/api/courses/admin?page=0&size=50");
+      const res = await api.get(`/services/course/api/courses/admin?page=${targetPage}&size=${pageSize}`);
       const list = Array.isArray(res.data) ? res.data : (res.data?.content || []);
+      const rawTotal = res.headers?.["x-total-count"];
+      const parsedTotal = rawTotal != null && rawTotal !== "" ? Number(rawTotal) : NaN;
+      setTotalItems(Number.isFinite(parsedTotal) ? parsedTotal : list.length);
       setCourses(list);
     } catch (err) {
       console.error("Lỗi lấy danh sách khóa học admin:", err);
@@ -48,7 +55,7 @@ export default function AdminCoursesPage() {
   };
 
   useEffect(() => {
-    fetchCourses();
+    fetchCourses(page);
     // Load categories
     api.get("/services/course/api/categories?page=0&size=100").then((res) => {
       setCategories(Array.isArray(res.data) ? res.data : []);
@@ -296,6 +303,39 @@ export default function AdminCoursesPage() {
               </tbody>
             </table>
           </div>
+          {totalItems > pageSize && (
+            <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 text-xs">
+              <span className="text-slate-500 tabular-nums">
+                Trang {page + 1} / {Math.max(1, Math.ceil(totalItems / pageSize))} ({totalItems} khóa học)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={page === 0}
+                  onClick={() => {
+                    const next = Math.max(0, page - 1);
+                    setPage(next);
+                    void fetchCourses(next);
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 disabled:opacity-40"
+                >
+                  Trang trước
+                </button>
+                <button
+                  type="button"
+                  disabled={(page + 1) * pageSize >= totalItems}
+                  onClick={() => {
+                    const next = page + 1;
+                    setPage(next);
+                    void fetchCourses(next);
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold text-slate-700 disabled:opacity-40"
+                >
+                  Trang sau
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
